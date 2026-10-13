@@ -6,61 +6,50 @@
 </p>
 
 <p align="center">
-  <strong>One desktop app for everything your GPU can do with open models — chat, images, video, voice, datasets and LoRA training — running entirely on your own machine.</strong>
+  <strong>Your GPU, one app: chat, images, video, voice, datasets and LoRA training with open models, all on your own Windows machine.</strong>
 </p>
 
 <p align="center">
   <img alt="Platform: Windows 11" src="https://img.shields.io/badge/platform-Windows%2011-0e8f86">
+  <img alt="GPU: NVIDIA" src="https://img.shields.io/badge/GPU-NVIDIA-0e8f86">
   <img alt="Core: Rust" src="https://img.shields.io/badge/core-Rust-0e8f86">
   <img alt="UI: Tauri 2 + React 19" src="https://img.shields.io/badge/UI-Tauri%202%20%2B%20React%2019-0e8f86">
   <img alt="Status: private preview" src="https://img.shields.io/badge/status-private%20preview-5c6864">
 </p>
 
+<p align="center">
+  <a href="https://drb-software.de/aiwm">Project page</a> ·
+  <a href="#install--build-from-source">Install</a> ·
+  <a href="#how-it-works">Architecture</a> ·
+  <a href="#status--roadmap">Status</a>
+</p>
+
 ---
 
-AI Workstation Manager (**AIWM**) is a control room for local AI. It does not reinvent the
-engines — it installs, supervises and schedules the best open runtimes (llama.cpp, ComfyUI,
-ai-toolkit and friends), keeps one library of your models, and gives every capability a calm,
-task-shaped interface. Once everything is installed it runs **fully offline**; the network is a
-switch you turn on, never a requirement.
+**AI Workstation Manager (AIWM)** is a control room for local AI on one Windows PC. It doesn't
+reinvent the engines. It installs, supervises and schedules proven open runtimes
+(llama.cpp, ComfyUI, ai-toolkit and others), keeps a single library of your models, and gives
+each capability its own focused screen. Once your models are installed it runs **fully offline**.
+
+## Why AIWM
+
+- **One app instead of five.** Chat, image, video, voice, dataset preparation and LoRA training
+  share one model library, one job queue and one interface. You no longer juggle separate tools
+  and copies of the same weights.
+- **It knows your VRAM.** A scheduler loads, pins and evicts models against the real budget of
+  your card, so a render doesn't crash into a loaded chat model.
+- **Packages, not loose files.** AIWM knows which base model a LoRA needs, what you already have,
+  what's missing and what your card can't run. You find this out before you download anything.
+- **Your machine, your data.** The core API listens only on `127.0.0.1`. There is no telemetry and
+  no account. The network is used for searches and downloads, and you can switch it off.
+
+## A quick tour
 
 <p align="center">
   <img alt="The Models tab: the library grouped into packages by base model, showing what is ready, what works with an installed base and what is missing." src="docs/assets/screenshot-packages.png" width="92%">
+  <br>
+  <sub><b>Models:</b> your library grouped into packages by base model. You can see what's ready, what works with a base you have and what's missing.</sub>
 </p>
-
-## What you can do
-
-| | |
-|---|---|
-| **Chat** | Local LLMs through llama.cpp, with personas, named sessions, side-by-side model comparison and `/image` / `/video` commands without leaving the conversation. |
-| **Image** | FLUX.2 [klein], FLUX.1, SDXL and SD 1.5 through ComfyUI — a LoRA stack with a strength per LoRA, Hi-Res-Fix, reference images and edits, grouped into sessions with a gallery. |
-| **Video** | Wan 2.2 TI2V-5B and LTX-Video: text-to-video and image-to-video from a start frame, with LoRAs. |
-| **Voice** | Kokoro and Dia narration, including your own voice identities. |
-| **Stories** | A story studio that keeps characters consistent across scenes. |
-| **Datasets** | Drop in a folder of videos and pictures: frames are extracted, blurred frames and duplicates filtered, captions written by a local captioner (WD tagger, Florence-2, Qwen2.5-VL), then sorted on a Keep / Discard board with rubber-band selection and drag and drop. |
-| **LoRA training** | Train your own LoRA with ai-toolkit — proven end to end on FLUX.2 [klein], with SDXL and Wan 2.2 profiles included — using presets, sample images while it trains, pause and resume; then keep improving the same LoRA on the next dataset with its full history kept. |
-| **Models** | Search Hugging Face and Civitai (both front doors), see what fits your card before you download, and **Get** a model together with everything it needs — base, text encoder, VAE — in one step. |
-| **Agents** | Coding agents (OpenCode, Hermes) on your own model, locked to one folder, with every command waiting for your approval. |
-| **Benchmark** | Measure tokens per second, load time and VRAM per model on your hardware, and let the scheduler prefer what is actually fast. |
-
-## Made for one workstation, done properly
-
-- **It knows your VRAM.** A scheduler places, pins and evicts models against the real budget of
-  your card — including what other programs on the GPU are using — so a render never collides
-  with a loaded chat model.
-- **Downloads you can trust.** One queue with resume; every file is re-hashed with SHA-256 after
-  download and never trusted on the source's word; catalogue entries are pinned to exact
-  revisions. API keys are sent only to the host they belong to.
-- **Packages, not loose files.** A LoRA is worthless without its base model. AIWM knows which
-  base every LoRA is made for, what you already have, what is still missing and what your
-  hardware cannot run — before you download anything.
-- **Your files are safe.** Cleanup only ever deletes what the app itself created, through tested
-  safety checks: never models, never your source media, never anything a running job needs —
-  always with a preview first.
-- **You decide where data lives.** Put datasets and training runs on another drive; Settings shows
-  every folder the app writes to with its size and free space.
-- **Help where you need it.** Every non-obvious setting has an accessible `?` explaining what it
-  does, why you would change it and what happens when you do — plus a searchable Help tab.
 
 <table>
   <tr>
@@ -68,78 +57,200 @@ switch you turn on, never a requirement.
     <td width="50%"><img alt="The Agents tab: runtime status for OpenCode and Hermes, a profile ready to start, and what a session will show." src="docs/assets/screenshot-agents.png"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Get a LoRA with everything it needs</sub></td>
-    <td align="center"><sub>Coding agents on your own model, with approvals</sub></td>
+    <td align="center"><sub><b>Get:</b> a LoRA together with the base model it needs</sub></td>
+    <td align="center"><sub><b>Agents:</b> coding agents on your own model, with approvals</sub></td>
   </tr>
 </table>
 
-## Measured on real hardware
+## What you can do
 
-Numbers from real runs on the reference machine (RTX 4080 SUPER 16 GB, 32 GB RAM,
-Ryzen 7 7800X3D) — not estimates.
+| | |
+|---|---|
+| **Chat** | Local LLMs through llama.cpp. Includes personas, named sessions, side-by-side model comparison, documents attached to a session to ground answers (keyword search, BM25), and `/image` / `/video` commands right in the conversation. |
+| **Image** | FLUX.2 [klein], FLUX.1, Krea 2, SDXL and SD 1.5 through ComfyUI. Supports a LoRA stack with per-LoRA strength, Hi-Res Fix, reference images and edits. Results are grouped into sessions with a gallery. |
+| **Video** | Wan 2.2 TI2V-5B and LTX-Video. Text-to-video and image-to-video from a start frame, with LoRAs. |
+| **Upscale** | Sharpen and enlarge finished images and videos with NVIDIA RTX Video Super Resolution, run as a ComfyUI node. |
+| **Voice** | Kokoro and Dia narration, including your own voice identities, plus a noise-cleanup pass. |
+| **Stories** | A story studio that keeps characters consistent across scenes. |
+| **Datasets** | Drop in a folder of videos and pictures. AIWM extracts frames, filters out blurred frames and duplicates, and captions them with a local captioner (WD tagger, Florence-2 or Qwen2.5-VL). You then sort the results on a Keep / Discard board. |
+| **LoRA training** | Train your own LoRA with ai-toolkit using presets, with sample images during training and pause / resume. It's proven end to end on FLUX.2 [klein], and SDXL and Wan 2.2 profiles are included. You can keep training the same LoRA on new datasets, and its history is kept. |
+| **Models** | Search Hugging Face and Civitai and see what fits your card before you download. **Get** downloads a model together with everything it needs (base, text encoder, VAE) in one step. |
+| **Agents** | Coding agents (OpenCode, Hermes) on your own model. Each runs in a single project folder and waits for your approval before every command. |
+| **Benchmark** | Measure tokens per second, load time and VRAM for each model on your hardware. The scheduler then prefers the models that are actually fast. |
+| **Local API** | An OpenAI-compatible `/v1` endpoint on loopback, protected by a token, for other tools on the same machine. You can also attach an Ollama, LM Studio or other OpenAI-compatible server that's already running. |
+
+## Made for one workstation
+
+- **VRAM-aware scheduling.** Before a model loads, AIWM estimates weights, KV cache and overhead
+  against your card, including memory other programs on the GPU are using. If it won't fit, you
+  get a plain-language "blocked" message instead of an out-of-memory crash.
+- **Verified downloads.** One download queue with resume. Every file is re-hashed with SHA-256
+  after download rather than trusted on the source's word. Catalogue entries are pinned to exact
+  revisions, and API keys are only sent to the host they belong to.
+- **Packages, not loose files.** LoRAs, checkpoints, text encoders and VAEs are resolved as a set.
+  AIWM shows what's ready, what works with a base you already have, and what's missing.
+- **Safe cleanup.** Cleanup only deletes files the app created itself, after a preview, and goes
+  through tested safety checks. It never touches models, your source media or anything a running
+  job needs.
+- **Offline by design.** Once installed, everything runs without a network. Data lives next to the
+  app by default and can be moved per folder. Settings shows every location with its size and
+  free space.
+- **No orphaned processes.** Every runtime runs under a Windows job object and closes when the app
+  closes. A training run is the deliberate exception: it is detached so it survives a restart, and
+  AIWM picks it up again.
+- **Help built in.** Every non-obvious setting has a `?` that explains what it does and when to
+  change it. There is also a searchable Help tab.
+
+### Measured on the reference machine
+
+These numbers come from real runs on an RTX 4080 SUPER 16 GB with 32 GB RAM and a Ryzen 7 7800X3D.
 
 | What | Result |
 |---|---|
 | LoRA training, FLUX.2 [klein] 4B, *Fast* preset | 600 steps in 16 min 55 s (1.69 s/step), VRAM peak 12,340 of 16,376 MB |
-| Continue an existing LoRA on a new dataset | 50 steps in 190.7 s, VRAM peak 11,915 MiB, source LoRA loaded with no missing keys |
+| Continue an existing LoRA on a new dataset | 50 steps in 190.7 s, VRAM peak 11,915 MiB |
 | Dataset preparation from one video | 1,368 frames extracted and filtered in 298.6 s, 40 distinct frames kept |
 | Cleanup of discarded frames | 1.16 GB freed in 0.28 s |
+
+## Requirements
+
+- **Windows 11** (the only target platform)
+- **An NVIDIA GPU.** 16 GB VRAM is recommended for image, video and training. Chat works on
+  less, and the scheduler tells you up front what fits your card.
+- **System RAM matters too.** It's the real limit for offloading large models, video and long
+  context (see [docs/HARDWARE.md](docs/HARDWARE.md)).
+- **Disk space** for your model library. Models are large, and the app checks free space before
+  each download.
+
+## Install / build from source
+
+There is no packaged installer yet. AIWM runs from source.
+
+```powershell
+git clone https://github.com/bavid/aiwm.git
+cd aiwm
+
+# One-time setup, safe to re-run. It installs the toolchain via winget
+# (Node.js, Rust, uv, MSVC build tools, pnpm, Python 3.11 through uv), then builds
+# the core, syncs the Python sidecar, installs the UI dependencies and sets up git hooks.
+./scripts/install.ps1            # add -SkipWinget if the toolchain is already there
+
+# Start the desktop app (Tauri dev mode)
+./scripts/start.ps1
+./scripts/start.ps1 -Headless    # core + loopback API only, on http://127.0.0.1:48160
+```
+
+After a fresh Node, Rust or uv install, open a new shell and run `install.ps1` again so `PATH`
+picks up the new tools.
+
+<details>
+<summary>Manual build and quality gate</summary>
+
+```powershell
+cargo build                        # core + Tauri shell
+uv sync --directory sidecar        # Python sidecar venv
+pnpm -C ui install                 # UI dependencies
+
+# Run from the repo root. Don't use `pnpm -C ui exec tauri dev`, because the Tauri
+# CLI must find src-tauri/ as a subfolder of the current directory.
+.\ui\node_modules\.bin\tauri.cmd dev
+cargo run -p aiwm-core --bin aiwm-cored   # headless core
+
+# Formatting, lints and tests for Rust, the UI and the sidecar
+powershell -ExecutionPolicy Bypass -File scripts/check.ps1
+```
+
+App data (config, database, logs, outputs, managed runtimes) goes to `<repo>\data\` by default.
+Set `AIWM_DATA_DIR` to move all of it, or move individual folders in Settings.
+Full details: [docs/DEV_SETUP.md](docs/DEV_SETUP.md).
+</details>
+
+To add models, open the **Models** tab and pick a curated package or search Hugging Face and
+Civitai. AIWM downloads and verifies everything the model needs.
+
+## Status & roadmap
+
+**Private preview.** Everything listed above is built and in daily use on one reference machine.
+It has not been tested on a wide range of hardware yet, and there are no releases or installer.
+Every change passes the same gate before it lands: formatting, Clippy, about 1,700 Rust tests,
+the sidecar's pytest suite, and UI typecheck and lint. CI runs the same gate on Windows.
+
+Open and deliberately postponed work:
+
+- Calibrating the VRAM estimator against more real ComfyUI workloads
+- A packaged installer
+- Plugin / adapter platform for third-party runtimes
+- Opt-in LAN / remote access
+- Multi-GPU scheduling
+
+The full roadmap and decision log are in [docs/ROADMAP.md](docs/ROADMAP.md) and
+[docs/DECISIONS.md](docs/DECISIONS.md). Most internal docs are written in German.
+
+## Privacy
+
+- The core API and every runtime bind to `127.0.0.1` only. Nothing listens on your network.
+- No telemetry, no analytics, no account.
+- Prompts, images, videos, datasets, agent sessions and job history stay on your disk.
+- The network is used only when you search or download models, or check for runtime and model
+  updates. Offline mode turns all of that off.
+- Optional Hugging Face and Civitai tokens are stored locally and sent only to their own host.
+
+Details: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## How it works
 
 ```mermaid
 flowchart LR
   UI["Desktop UI<br/>Tauri 2 · React 19"] -->|IPC| Core
-  API["Local API<br/>127.0.0.1 only"] --> Core
+  API["Loopback API<br/>127.0.0.1 only"] --> Core
   subgraph Core["aiwm-core (Rust)"]
     Scheduler["VRAM-aware<br/>scheduler"]
     Jobs["Job engine"]
     Library["Model library<br/>+ packages"]
-    Downloads["Download manager<br/>resume · SHA-256"]
+    Downloads["Downloads<br/>resume · SHA-256"]
   end
   Core --> DB[("SQLite")]
-  Core --> Llama["llama.cpp<br/>chat · agents"]
-  Core --> Comfy["ComfyUI<br/>image · video"]
-  Core --> Sidecar["Python sidecar<br/>voice · captioning"]
+  Core --> Llama["llama.cpp<br/>chat"]
+  Core --> Comfy["ComfyUI<br/>image · video · upscale"]
   Core --> Trainer["ai-toolkit<br/>LoRA training"]
+  Core --> Sidecar["Python sidecar<br/>voice · captioning"]
+  Core --> Agents["OpenCode · Hermes<br/>coding agents"]
 ```
 
 The core is a single Rust process that owns state, scheduling and every runtime it starts. The
-runtimes it supervises run under a Windows job object, so none of them is left behind when the app
-closes; a training run is the deliberate exception — it is detached so it survives a restart and is
-picked up again. The desktop UI and a loopback-only HTTP/WebSocket API talk to the same core.
+desktop UI (over Tauri IPC) and the loopback HTTP/WebSocket API both talk to the same core.
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Getting started
+## Credits
 
-AIWM targets **Windows 11** with an **NVIDIA GPU** (16 GB VRAM recommended for image, video and
-training; chat works on less).
+AIWM orchestrates other projects' work. The heavy lifting is done by these open runtimes and
+models. The runtimes run as separate processes that AIWM supervises:
 
-```powershell
-# one-time setup: installs the toolchain (Node.js, Rust, uv, MSVC build tools),
-# builds the core, UI and Python sidecar — safe to re-run
-./scripts/install.ps1
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) for LLM inference
+- [ComfyUI](https://github.com/comfyanonymous/ComfyUI) with
+  [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) and
+  [NVIDIA RTX Nodes](https://github.com/Comfy-Org/Nvidia_RTX_Nodes_ComfyUI) for image, video and
+  upscaling
+- [ai-toolkit](https://github.com/ostris/ai-toolkit) for LoRA training
+- [OpenCode](https://opencode.ai) and [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+  for coding agents
+- [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) and
+  [Dia](https://huggingface.co/nari-labs/Dia-1.6B-0626) for voice
+- [WD tagger](https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3),
+  [Florence-2](https://huggingface.co/microsoft/Florence-2-large) and
+  [Qwen2.5-VL](https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct) for captioning
+- [Colibri](https://github.com/JustVugg/colibri) as an optional CPU engine for large MoE models
+- Built with [Tauri](https://tauri.app), [React](https://react.dev) and
+  [uv](https://github.com/astral-sh/uv)
 
-# start the desktop app (or -Headless for the core and its local API only)
-./scripts/start.ps1
-```
-
-Models are added from the **Models** tab — pick a curated package or search Hugging Face and
-Civitai; the app downloads and verifies everything it needs. Full developer setup, build and
-quality-gate instructions: [docs/DEV_SETUP.md](docs/DEV_SETUP.md).
-
-## Project status
-
-Private preview. All core capabilities above are built and in daily use on the reference machine;
-every change goes through the same gate — formatting, lints, about 1,500 core tests and the UI
-checks — before it lands, and the production code contains no `unsafe`.
-
-- Roadmap and decisions: [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
-- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Security model: [docs/SECURITY.md](docs/SECURITY.md)
-- Full development log: [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md)
+Every model you download keeps its own license, and AIWM shows it before the download.
 
 ## License
 
-Private project, not licensed for commercial use (see ADR-011 in
-[docs/DECISIONS.md](docs/DECISIONS.md)). Every model you download keeps its own licence, which
-AIWM shows before the download.
+There is no open-source license. The source is public so you can read it, but the repository has
+no LICENSE file and grants no rights to use, copy or redistribute it. AIWM is a private,
+non-commercial project (ADR-011 in [docs/DECISIONS.md](docs/DECISIONS.md)).
+
+---
+
+<p align="center"><sub>Project page: <a href="https://drb-software.de/aiwm">drb-software.de/aiwm</a></sub></p>
