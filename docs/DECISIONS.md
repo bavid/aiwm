@@ -224,7 +224,11 @@ Portal), alle Daten lokal.
 
 ## ADR-011 — Lizenz: privat, keine kommerzielle Nutzung
 
-**Status:** Entschieden (Projektinhaber, Entscheidung F).
+**Status:** Abgelöst am 13.10.2026 – der Projektinhaber gibt AIWM frei für alle: **MIT-Lizenz** (siehe `LICENSE`).
+Abhängigkeiten geprüft: Rust-Crates permissiv, nur einige MPL-2.0-Crates aus dem Tauri-Baum (dateiweises Copyleft,
+mit MIT verträglich); GPL-Runtimes wie ComfyUI laufen weiter als separate Prozesse.
+
+**Ursprünglicher Status:** Entschieden (Projektinhaber, Entscheidung F).
 
 **Entscheidung:** Das Tool ist ein privates Projekt ohne kommerzielle Nutzung.
 Keine Veröffentlichung als Open-Source-Produkt geplant. Quellcode-Repo bleibt

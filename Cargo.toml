@@ -5,7 +5,7 @@ members = ["core", "src-tauri"]
 [workspace.package]
 version = "0.0.1"
 edition = "2021"
-license = "LicenseRef-Proprietary"   # private project, non-commercial (ADR-011)
+license = "MIT"   # Open Source seit 2026-10-13 (ADR-011, abgelöst)
 rust-version = "1.85"
 
 [workspace.dependencies]

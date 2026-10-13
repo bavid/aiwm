@@ -14,7 +14,8 @@
   <img alt="GPU: NVIDIA" src="https://img.shields.io/badge/GPU-NVIDIA-0e8f86">
   <img alt="Core: Rust" src="https://img.shields.io/badge/core-Rust-0e8f86">
   <img alt="UI: Tauri 2 + React 19" src="https://img.shields.io/badge/UI-Tauri%202%20%2B%20React%2019-0e8f86">
-  <img alt="Status: private preview" src="https://img.shields.io/badge/status-private%20preview-5c6864">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0e8f86">
+  <img alt="Status: preview" src="https://img.shields.io/badge/status-preview-5c6864">
 </p>
 
 <p align="center">
@@ -247,9 +248,9 @@ Every model you download keeps its own license, and AIWM shows it before the dow
 
 ## License
 
-There is no open-source license. The source is public so you can read it, but the repository has
-no LICENSE file and grants no rights to use, copy or redistribute it. AIWM is a private,
-non-commercial project (ADR-011 in [docs/DECISIONS.md](docs/DECISIONS.md)).
+AIWM is free and open source under the [MIT License](LICENSE): use it, change it, share it.
+Models and runtimes you install through AIWM keep their own licenses (some image models, such as
+FLUX.1/FLUX.2 [dev], are non-commercial), and AIWM shows each license before the download.
 
 ---
 
