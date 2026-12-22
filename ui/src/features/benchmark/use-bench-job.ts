@@ -8,6 +8,7 @@ import {
   type JobState,
 } from "../../lib/ipc";
 import { liveBenchJob } from "./benchmark-utils";
+import { humanize } from "../../lib/errors";
 
 const DONE: JobState[] = ["completed", "failed", "cancelled"];
 /** Fast enough that the pass lines appear as they are measured, slow enough
@@ -133,7 +134,7 @@ export function useBenchJob(jobs: Job[] | null, onFinished: () => void): BenchJo
       setDetail({ job, events: [] });
       setPendingId(job.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(humanize(e));
     } finally {
       setStarting(false);
     }
@@ -145,7 +146,7 @@ export function useBenchJob(jobs: Job[] | null, onFinished: () => void): BenchJo
     try {
       await cancelJob(pendingId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(humanize(e));
     }
   };
 

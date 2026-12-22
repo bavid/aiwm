@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { storageLocations, type StorageLocation } from "./ipc";
+import { humanize } from "./errors";
 
 /** A request body with the optional "store in" folder added only when the
  *  curator actually chose one. Blank (or whitespace) means "the default
@@ -75,7 +76,7 @@ export function useStorageLocations(): StorageLocationsState {
         if (isCurrent) setData(rows);
       })
       .catch((e: unknown) => {
-        if (isCurrent) setError(e instanceof Error ? e.message : String(e));
+        if (isCurrent) setError(humanize(e));
       })
       .finally(() => {
         if (isCurrent) setIsLoading(false);

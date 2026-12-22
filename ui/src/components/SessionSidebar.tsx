@@ -7,6 +7,7 @@ import {
   type Session,
   type SessionCapability,
 } from "../lib/ipc";
+import { useConfirm } from "../lib/use-confirm";
 import "./session-sidebar.css";
 
 interface SessionRow {
@@ -26,7 +27,8 @@ export interface SessionSidebarLabels {
   /** Shown while there is no unarchived session yet. */
   empty: string;
   /** The confirm text Delete asks, for the session called `name`. */
-  confirmDelete: (name: string) => string;
+  /** What happens to the contents, shown when deleting a session. */
+  deleteNote: string;
   /** The bottom link that selects "no session at all". */
   unsorted: string;
 }
@@ -62,6 +64,7 @@ export function SessionSidebar({
   nameOnCreate?: boolean;
 }) {
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const confirm = useConfirm();
   const [draftName, setDraftName] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   // Enter commits directly and blur also commits (click-away-to-save); this
@@ -102,8 +105,14 @@ export function SessionSidebar({
   };
 
   const remove = async (id: string, name: string) => {
-    if (!window.confirm(labels.confirmDelete(name))) return;
-    await deleteSession(id);
+    const isDeleted = await confirm({
+      title: `Delete “${name}”?`,
+      body: labels.deleteNote,
+      confirmLabel: "Delete",
+      tone: "danger",
+      action: () => deleteSession(id),
+    });
+    if (!isDeleted) return;
     onRefetch();
     if (activeId === id) onChange(null);
   };

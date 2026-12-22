@@ -12,6 +12,7 @@ import {
 import { approvalDomId, clockOf, SESSION_STATE } from "./labels";
 import { groupEvents, type PermissionBlock } from "./transcript";
 import { TranscriptBlock } from "./TranscriptView";
+import { humanize } from "../../lib/errors";
 
 const POLL_MS = 700;
 const TERMINAL: AgentSessionState[] = ["stopped", "failed"];
@@ -104,7 +105,7 @@ export function SessionPanel({
       await agentSessionMessage(sessionId, text);
       setMessage("");
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      setActionError(humanize(err));
     }
   };
 
@@ -114,7 +115,7 @@ export function SessionPanel({
     try {
       await agentSessionPermission(sessionId, requestId, decision);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      setActionError(humanize(err));
       setDecisions((m) => {
         const n = new Map(m);
         n.delete(requestId);

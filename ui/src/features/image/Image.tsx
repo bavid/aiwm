@@ -46,6 +46,7 @@ import {
   type HiresFixSettings,
 } from "./hires-fix";
 import { carryOver, defaultsFor, isKrea2, isSd15, STANDARD_DEFAULTS } from "./image-defaults";
+import { humanize } from "../../lib/errors";
 import "./image.css";
 
 const DONE: JobState[] = ["completed", "failed", "cancelled"];
@@ -64,8 +65,7 @@ const SESSION_LABELS: SessionSidebarLabels = {
   create: "+ New session",
   createdName: "New session",
   empty: "No sessions yet.",
-  confirmDelete: (name) =>
-    `Delete “${name}”?\n\nIts images stay in your history, just ungrouped.`,
+  deleteNote: "Its images stay in your history, just ungrouped.",
   unsorted: "Ungrouped images",
 };
 
@@ -278,7 +278,7 @@ export function ImageStudio({ prefill = null, onPrefillConsumed }: Props = {}) {
       setSelectedId(job.id);
       setDetail({ job, events: [] });
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -335,7 +335,7 @@ export function ImageStudio({ prefill = null, onPrefillConsumed }: Props = {}) {
         setDetail(null);
       }
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -357,7 +357,7 @@ export function ImageStudio({ prefill = null, onPrefillConsumed }: Props = {}) {
       setSelectedId(job.id);
       setDetail({ job, events: [] });
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -377,7 +377,7 @@ export function ImageStudio({ prefill = null, onPrefillConsumed }: Props = {}) {
       setSelectedId(fresh.id);
       setDetail({ job: fresh, events: [] });
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 

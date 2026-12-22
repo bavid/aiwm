@@ -31,6 +31,8 @@ import { Downloads } from "./Downloads";
 import { Packages } from "./Packages";
 import { DeleteButton, StoragePanel } from "./StoragePanel";
 import { UpgradeChecks } from "./UpgradeChecks";
+import { humanize } from "../../lib/errors";
+import { useConfirm } from "../../lib/use-confirm";
 import "./models.css";
 
 const ROLES = ["chat", "coding", "reasoning", "embedding"];
@@ -534,27 +536,20 @@ function RoleCell({
 
 /** "Is there something better?" — one online request, so ask first. */
 function UpgradeCell({ model, checking }: { model: Model; checking: boolean }) {
-  const [state, setState] = useState<"idle" | "error">("idle");
-
+  const confirm = useConfirm();
   const run = async () => {
-    if (
-      !window.confirm(
-        `Ask Hugging Face for a newer/bigger model like “${model.name}”, then have your local model rank the results?\n\nThis makes one online request.`,
-      )
-    )
-      return;
-    setState("idle");
-    try {
-      await upgradeCheck(model.id);
-    } catch {
-      setState("error");
-    }
+    await confirm({
+      title: `Look for something better than “${model.name}”?`,
+      body: "This asks Hugging Face for newer or bigger models (one online request), then your local model ranks the results.",
+      confirmLabel: "Search online",
+      action: () => upgradeCheck(model.id),
+    });
   };
 
   if (checking) return <span className="score__testing">checking…</span>;
   return (
     <button type="button" className="score__test" onClick={run}>
-      {state === "error" ? "retry" : "Better?"}
+      Better?
     </button>
   );
 }
@@ -615,7 +610,7 @@ function ImportForm({
       setPath("");
       onImported();
     } catch (err) {
-      setMessage({ kind: "err", text: err instanceof Error ? err.message : String(err) });
+      setMessage({ kind: "err", text: humanize(err) });
     } finally {
       setBusy(false);
     }

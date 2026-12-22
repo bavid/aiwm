@@ -4,10 +4,12 @@ import { HelpHint } from "../../components/HelpHint";
 import { Meter } from "../../components/Meter";
 import { cancelJob, unloadModel, type Job, type JobState, type RuntimeStatus } from "../../lib/ipc";
 import { formatGiB, toGB, toGiB } from "../../lib/units";
+import { humanize } from "../../lib/errors";
+import { type ViewId } from "../../shell/views";
 import "./dashboard.css";
 
 const CANCELLABLE: JobState[] = ["queued", "scheduled", "blocked", "preparing", "running"];
-const CAPABILITIES: { key: string; label: string; hint: string; tab?: string }[] = [
+const CAPABILITIES: { key: string; label: string; hint: string; tab: ViewId }[] = [
   { key: "chat", label: "Chat", hint: "ready", tab: "chat" },
   { key: "image", label: "Generate Image", hint: "ready", tab: "image" },
   { key: "video", label: "Generate Video", hint: "ready", tab: "video" },
@@ -40,7 +42,7 @@ function daysBack(n: number, jobs: Job[]): { label: string; date: string; count:
   return buckets;
 }
 
-export function Dashboard({ onNavigate }: { onNavigate: (tab: string) => void }) {
+export function Dashboard({ onNavigate }: { onNavigate: (view: ViewId) => void }) {
   const { telemetry, error } = useTelemetry();
   const { data: jobs, refetch: refetchJobs } = useJobs();
   const { data: history } = useJobs({ limit: 300 });
@@ -74,6 +76,25 @@ export function Dashboard({ onNavigate }: { onNavigate: (tab: string) => void })
   return (
     <div className="dash">
       <SetupChecklist runtimes={runtimes} models={models} jobs={jobs} onNavigate={onNavigate} />
+
+      <section className="card card--wide" aria-labelledby="do-h">
+        <header className="card__head">
+          <h2 id="do-h">What do you want to do?</h2>
+        </header>
+        <div className="capabilities">
+          {CAPABILITIES.map((c) => (
+            <button
+              key={c.key}
+              className="capability"
+              type="button"
+              onClick={() => onNavigate(c.tab)}
+            >
+              <span className="capability__label">{c.label}</span>
+              <span className="capability__hint">{c.hint}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className="card card--gpu" aria-labelledby="gpu-h">
         <header className="card__head">
@@ -174,25 +195,6 @@ export function Dashboard({ onNavigate }: { onNavigate: (tab: string) => void })
         <JobTable jobs={jobs} onCancelled={refetchJobs} />
       </section>
 
-      <section className="card card--wide" aria-labelledby="do-h">
-        <header className="card__head">
-          <h2 id="do-h">What do you want to do?</h2>
-        </header>
-        <div className="capabilities">
-          {CAPABILITIES.map((c) => (
-            <button
-              key={c.key}
-              className="capability"
-              disabled={!c.tab}
-              onClick={c.tab ? () => onNavigate(c.tab as string) : undefined}
-            >
-              <span className="capability__label">{c.label}</span>
-              <span className="capability__hint">{c.hint}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
       <section className="card card--wide" aria-labelledby="activity-h">
         <header className="card__head">
           <h2 id="activity-h">Recent activity</h2>
@@ -217,7 +219,7 @@ function SetupChecklist({
   runtimes: RuntimeStatus[] | null;
   models: { id: string }[] | null;
   jobs: Job[] | null;
-  onNavigate: (tab: string) => void;
+  onNavigate: (view: ViewId) => void;
 }) {
   const [dismissed, setDismissed] = useState(
     () => window.localStorage.getItem(SETUP_DISMISSED_KEY) === "true",
@@ -240,7 +242,7 @@ function SetupChecklist({
     }
   };
 
-  const steps: { done: boolean; label: string; hint: string; tab: string }[] = [
+  const steps: { done: boolean; label: string; hint: string; tab: ViewId }[] = [
     { done: hasRuntime, label: "Install a runtime", hint: "llama.cpp, ComfyUI, or Colibri", tab: "diagnostics" },
     { done: hasModel, label: "Import a model", hint: "a .gguf or .safetensors file", tab: "models" },
     { done: hasRun, label: "Generate something", hint: "Chat, Image, Video, or an agent", tab: "chat" },
@@ -340,7 +342,7 @@ function UnloadButton({ modelId, onUnloaded }: { modelId: string; onUnloaded: ()
       await unloadModel(modelId);
       onUnloaded();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(humanize(e));
     } finally {
       setBusy(false);
     }

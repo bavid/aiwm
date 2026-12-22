@@ -23,6 +23,8 @@ const VIEWS: [label: string, marker: RegExp][] = [
   ["Help", /help/i],
 ];
 
+const nav = () => within(screen.getByRole("navigation", { name: "Views" }));
+
 const activePanel = () => {
   const panel = document.querySelector<HTMLElement>(".main > div:not([hidden])");
   if (!panel) throw new Error("no visible view");
@@ -36,7 +38,7 @@ describe("App", () => {
   test.each(VIEWS)("shows the %s view without errors", async (label, marker) => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     render(<App />);
-    await userEvent.click(screen.getByRole("tab", { name: label }));
+    await userEvent.click(nav().getByRole("button", { name: label }));
 
     expect((await within(activePanel()).findAllByText(marker)).length).toBeGreaterThan(0);
     // Let the first round of requests land before looking for errors.
@@ -46,10 +48,10 @@ describe("App", () => {
 
   test("keeps a typed prompt when switching to another view and back", async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole("tab", { name: "Image" }));
+    await userEvent.click(nav().getByRole("button", { name: "Image" }));
     await userEvent.type(within(activePanel()).getByLabelText("Prompt"), "a red fox");
-    await userEvent.click(screen.getByRole("tab", { name: "Jobs" }));
-    await userEvent.click(screen.getByRole("tab", { name: "Image" }));
+    await userEvent.click(nav().getByRole("button", { name: "Jobs" }));
+    await userEvent.click(nav().getByRole("button", { name: "Image" }));
 
     expect(within(activePanel()).getByLabelText("Prompt")).toHaveValue("a red fox");
   });

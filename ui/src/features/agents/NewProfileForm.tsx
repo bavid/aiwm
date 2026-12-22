@@ -9,6 +9,7 @@ import {
   runtimeName,
   type CodingModel,
 } from "./labels";
+import { humanize } from "../../lib/errors";
 
 /** The "New profile" form. `open` lives in the parent so the "Start here"
  *  checklist can open it — the one control a first-time visitor needs. */
@@ -67,7 +68,7 @@ export function NewProfileForm({
       onOpenChange(false);
       onCreated();
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : String(e2));
+      setErr(humanize(e2));
     } finally {
       setBusy(false);
     }

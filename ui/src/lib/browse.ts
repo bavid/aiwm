@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { humanize } from "./errors";
 
-const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errorMessage = (e: unknown) => (humanize(e));
 
 /** Whether a Tauri IPC bridge is present — the app itself, or the dev mock
  *  (which installs one). A plain browser tab has none. */

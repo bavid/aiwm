@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { HelpHint } from "../../components/HelpHint";
 import { useStorage } from "../../lib/hooks";
 import { deleteModel, type ModelDisk } from "../../lib/ipc";
 import { formatGB } from "../../lib/units";
+import { useConfirm } from "../../lib/use-confirm";
 
 
 /** Disk usage + the "safe to delete" reports. */
@@ -118,33 +119,24 @@ export function DeleteButton({
 }: {
   model: { id: string; name: string; size_bytes: number };
 }) {
-  const [state, setState] = useState<"idle" | "working" | "error">("idle");
-
-  const run = async () => {
-    if (
-      !window.confirm(
-        `Permanently delete “${model.name}” (${formatGB(model.size_bytes)})?\n\nThe file, its runtime links and its benchmark history are removed. This cannot be undone.`,
-      )
-    )
-      return;
-    setState("working");
-    try {
-      await deleteModel(model.id);
-      // the polled lists drop it within a few seconds
-    } catch (e) {
-      setState("error");
-      window.alert(e instanceof Error ? e.message : String(e));
-    }
-  };
+  const confirm = useConfirm();
+  // The polled lists drop the model within a few seconds.
+  const run = () =>
+    confirm({
+      title: `Permanently delete “${model.name}”?`,
+      body: `The file (${formatGB(model.size_bytes)}), its runtime links and its benchmark history are removed. This cannot be undone.`,
+      confirmLabel: "Delete model",
+      tone: "danger",
+      action: () => deleteModel(model.id),
+    });
 
   return (
     <button
       type="button"
       className="st__del"
-      disabled={state === "working"}
       onClick={run}
     >
-      {state === "working" ? "…" : state === "error" ? "retry" : "Delete"}
+      Delete
     </button>
   );
 }

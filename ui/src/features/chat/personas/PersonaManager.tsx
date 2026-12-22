@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Persona, PersonaBody } from "../../../lib/ipc";
 import { PERSONA_TEMPLATES } from "./persona-templates";
+import { humanize } from "../../../lib/errors";
+import { useConfirm } from "../../../lib/use-confirm";
 
 /** The core's own limits (`core::persona::validate`), mirrored here so the
  *  form can say what is wrong before a round-trip. The server still decides:
@@ -40,6 +42,7 @@ export function PersonaManager({
   onDelete: (id: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const confirm = useConfirm();
   const titleId = useId();
   const iconLabelId = useId();
   const iconInputId = useId();
@@ -74,10 +77,17 @@ export function PersonaManager({
     form.icon !== baseline.icon ||
     form.system_prompt !== baseline.system_prompt;
 
-  const requestClose = useCallback(() => {
-    if (dirty && !window.confirm("Discard the unsaved changes to this persona?")) return;
-    onClose();
-  }, [dirty, onClose]);
+  const requestClose = useCallback(async () => {
+    const mayClose =
+      !dirty ||
+      (await confirm({
+        title: "Discard the unsaved changes?",
+        body: "This persona has edits that were not saved.",
+        confirmLabel: "Discard changes",
+        tone: "danger",
+      }));
+    if (mayClose) onClose();
+  }, [confirm, dirty, onClose]);
 
   useEffect(() => {
     nameRef.current?.focus();
@@ -171,7 +181,7 @@ export function PersonaManager({
       setEditingId(null);
       setShowErrors(false);
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : String(err));
+      setServerError(humanize(err));
     } finally {
       setBusy(false);
     }
@@ -188,7 +198,7 @@ export function PersonaManager({
       if (editingId === id) startNew();
       else setFocusAfterDelete({ id, index });
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : String(err));
+      setServerError(humanize(err));
     } finally {
       setBusy(false);
     }

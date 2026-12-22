@@ -16,6 +16,7 @@ import {
   type JobState,
 } from "../../lib/ipc";
 import type { NarrateEngine } from "../../lib/prompt-assistant";
+import { humanize } from "../../lib/errors";
 import "./voice.css";
 
 const DONE: JobState[] = ["completed", "failed", "cancelled"];
@@ -217,7 +218,7 @@ export function Voice() {
       setSelectedId(job.id);
       setDetail({ job, events: [] });
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -229,7 +230,7 @@ export function Voice() {
         setDetail(null);
       }
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -240,7 +241,7 @@ export function Voice() {
       await cleanAudio(id);
       setCleanedVersions((v) => ({ ...v, [id]: (v[id] ?? 0) + 1 }));
     } catch (err) {
-      setCleanError(err instanceof Error ? err.message : String(err));
+      setCleanError(humanize(err));
     } finally {
       setCleaningId(null);
     }

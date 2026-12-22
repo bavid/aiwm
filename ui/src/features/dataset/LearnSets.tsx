@@ -11,6 +11,7 @@ import { CONCEPT_REMINDER, ConceptRow } from "./ConceptRow";
 import { fileName } from "./format";
 import { buildSets, type SetGrouping } from "./sets";
 import { tokenWarning } from "./tokens";
+import { humanize } from "../../lib/errors";
 
 /** Keys pressed inside a field belong to that field, not to the set. */
 function isFieldTarget(target: EventTarget | null): boolean {
@@ -146,7 +147,7 @@ export function LearnSets({
       onChanged();
     } catch (e) {
       setStatus(null);
-      setError(String(e));
+      setError(humanize(e));
     }
   };
 
@@ -169,7 +170,7 @@ export function LearnSets({
       setIsCreating(false);
       onChanged();
     } catch (e) {
-      setError(String(e));
+      setError(humanize(e));
     } finally {
       setIsBusy(false);
     }

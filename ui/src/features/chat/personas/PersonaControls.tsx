@@ -12,6 +12,7 @@ import {
 import { PersonaChip } from "./PersonaChip";
 import { PersonaMenu } from "./PersonaMenu";
 import { PersonaManager } from "./PersonaManager";
+import { humanize } from "../../../lib/errors";
 import "./personas.css";
 
 /** How often the persona list and the global default are re-read while the
@@ -186,5 +187,5 @@ export function PersonaControls({
 const GONE = "That persona no longer exists.";
 
 function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return humanize(err);
 }

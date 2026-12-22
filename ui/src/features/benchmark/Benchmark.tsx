@@ -16,6 +16,7 @@ import {
   jobSuiteId,
   parseRuns,
 } from "./benchmark-utils";
+import { type ViewId } from "../../shell/views";
 import "./benchmark.css";
 
 /** How long a finished run's stored row may take to show up before the tab
@@ -24,7 +25,7 @@ const RESULT_WAIT_MS = 15_000;
 
 type Props = {
   /** The shell's tab switch, for the empty states' hand-over to Models. */
-  onNavigate?: (tab: string) => void;
+  onNavigate?: (view: ViewId) => void;
 };
 
 /** The Benchmark tab: pick a model and a fixed test set, run it, and compare

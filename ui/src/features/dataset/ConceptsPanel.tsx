@@ -3,6 +3,8 @@ import { HelpHint } from "../../components/HelpHint";
 import { createConcept, deleteConcept, type DatasetConcept } from "../../lib/ipc";
 import { CONCEPT_REMINDER, ConceptRow } from "./ConceptRow";
 import { tokenWarning } from "./tokens";
+import { humanize } from "../../lib/errors";
+import { useConfirm } from "../../lib/use-confirm";
 
 type Props = {
   datasetId: string;
@@ -14,6 +16,7 @@ type Props = {
 };
 
 export function ConceptsPanel({ datasetId, concepts, onChanged }: Props) {
+  const confirm = useConfirm();
   const [name, setName] = useState("");
   const [token, setToken] = useState("");
   const [description, setDescription] = useState("");
@@ -42,23 +45,21 @@ export function ConceptsPanel({ datasetId, concepts, onChanged }: Props) {
       setDescription("");
       onChanged();
     } catch (e) {
-      setError(String(e));
+      setError(humanize(e));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async (concept: DatasetConcept) => {
-    const ok = window.confirm(
-      `Delete the concept "${concept.name}" (${concept.token})? Its frames stay, they just lose the token.`,
-    );
-    if (!ok) return;
-    try {
-      await deleteConcept(concept.id);
-      onChanged();
-    } catch (e) {
-      setError(String(e));
-    }
+    const isDeleted = await confirm({
+      title: `Delete the concept “${concept.name}”?`,
+      body: `Its frames stay, they just lose the token ${concept.token}.`,
+      confirmLabel: "Delete concept",
+      tone: "danger",
+      action: () => deleteConcept(concept.id),
+    });
+    if (isDeleted) onChanged();
   };
 
   return (

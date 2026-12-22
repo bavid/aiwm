@@ -26,6 +26,7 @@ import { openFolder } from "../../lib/browse";
 import { BackupCard } from "./BackupCard";
 import { Cleanup } from "./Cleanup";
 import { DataLocations, type PathField } from "./DataLocations";
+import { humanize } from "../../lib/errors";
 import "./settings.css";
 
 const SECTIONS: NavSection[] = [
@@ -126,7 +127,7 @@ export function Settings() {
         setLoaded(f);
         setForm(f);
       })
-      .catch((e) => setLoadError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setLoadError(humanize(e)));
   }, []);
 
   if (loadError) {
@@ -180,7 +181,7 @@ export function Settings() {
         text: "Saved. Offline mode and ComfyUI options apply now; store path, data locations, VRAM budget, model selection and llama.cpp options take effect after a restart.",
       });
     } catch (e) {
-      setStatus({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setStatus({ kind: "err", text: humanize(e) });
     } finally {
       setSaving(false);
     }
@@ -196,7 +197,7 @@ export function Settings() {
     try {
       setCleanupResult(await cleanupOutputs());
     } catch (e) {
-      setCleanupError(e instanceof Error ? e.message : String(e));
+      setCleanupError(humanize(e));
     } finally {
       setCleaning(false);
     }
@@ -669,7 +670,7 @@ function HuggingFaceCard() {
           : "Token cleared — restart to apply.",
       );
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -751,7 +752,7 @@ function CivitaiCard({
           : "Token cleared — restart to apply.",
       );
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -841,7 +842,7 @@ function LocalApiCard() {
       setValue("");
       setMsg(token.trim() ? "Token saved." : "Token cleared — the endpoint now refuses requests.");
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(humanize(e));
     } finally {
       setBusy(false);
     }

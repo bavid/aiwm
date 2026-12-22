@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { HELP_AREA_LABEL, HELP_TOPICS } from "../help/index.ts";
 import type { OpenHelp } from "../help/HelpContext.ts";
 import { useJobs, useModels } from "../lib/hooks";
+import { VIEWS, type ViewId } from "../shell/views";
 import "./command-palette.css";
 
 type Entry = {
@@ -12,25 +13,6 @@ type Entry = {
   run: () => void;
 };
 
-/** Every tab, in sidebar order (`TABS` in `App.tsx`). */
-const TAB_ENTRIES: { tab: string; label: string }[] = [
-  { tab: "dashboard", label: "Dashboard" },
-  { tab: "chat", label: "Chat" },
-  { tab: "image", label: "Image" },
-  { tab: "video", label: "Video" },
-  { tab: "voice", label: "Voice" },
-  { tab: "stories", label: "Stories" },
-  { tab: "dataset", label: "Dataset" },
-  { tab: "training", label: "Training" },
-  { tab: "jobs", label: "Jobs" },
-  { tab: "agents", label: "Agents" },
-  { tab: "models", label: "Models" },
-  { tab: "benchmark", label: "Benchmark" },
-  { tab: "diagnostics", label: "Diagnostics" },
-  { tab: "settings", label: "Settings" },
-  { tab: "help", label: "Help" },
-];
-
 /** Global ⌘K / Ctrl+K command palette: jump to a tab, a help topic (→ Help
  *  tab, scrolled to it), a model (→ Models tab), or a recent job (→ Jobs
  *  tab). Pure client-side filtering over data the polling hooks already have
@@ -39,7 +21,7 @@ export function CommandPalette({
   onNavigate,
   onOpenHelp,
 }: {
-  onNavigate: (tab: string) => void;
+  onNavigate: (view: ViewId) => void;
   onOpenHelp: OpenHelp;
 }) {
   const [open, setOpen] = useState(false);
@@ -74,11 +56,11 @@ export function CommandPalette({
   }, [open]);
 
   const entries = useMemo<Entry[]>(() => {
-    const goTo: Entry[] = TAB_ENTRIES.map((t) => ({
-      id: `tab-${t.tab}`,
+    const goTo: Entry[] = VIEWS.map((t) => ({
+      id: `view-${t.id}`,
       group: "Go to",
       label: t.label,
-      run: () => onNavigate(t.tab),
+      run: () => onNavigate(t.id),
     }));
     const helpEntries: Entry[] = HELP_TOPICS.map((t) => ({
       id: `help-${t.area}-${t.id}`,

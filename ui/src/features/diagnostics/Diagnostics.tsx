@@ -20,6 +20,7 @@ import {
   type ToolVersionCheck,
 } from "../../lib/ipc";
 import { getTheme } from "../../lib/theme";
+import { humanize } from "../../lib/errors";
 import "./diagnostics.css";
 
 export function Diagnostics() {
@@ -237,7 +238,7 @@ function ToolUpdatesCard() {
     try {
       setResults(await checkToolVersions());
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -309,7 +310,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
       await attachExternalEngine(port, modelId, Math.round(vram));
       setMsg(`Attached to ${modelId} on :${port}.`);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -323,7 +324,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
       await detachEngine(attachedModelId);
       setMsg("Detached.");
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -443,7 +444,7 @@ function UnloadAllButton({
       try {
         await unloadModel(id);
       } catch (e) {
-        failures.push(e instanceof Error ? e.message : String(e));
+        failures.push(humanize(e));
       }
     }
     setBusy(false);
@@ -501,7 +502,7 @@ function RuntimeSetup({ detail, label, sizeHint, install }: RuntimeSetupProps) {
           : `Setup started — ${sizeHint}. This runs in the background.`,
       );
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : String(err));
+      setMessage(humanize(err));
     } finally {
       setBusy(false);
     }

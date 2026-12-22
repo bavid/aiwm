@@ -28,6 +28,7 @@ import {
   type PersonaMark,
 } from "../../lib/ipc";
 import { PersonaControls } from "./personas/PersonaControls";
+import { humanize } from "../../lib/errors";
 import "./chat.css";
 
 type TurnKind = "text" | "image" | "video";
@@ -250,7 +251,7 @@ export function Chat() {
       await deleteJob(jobId);
       setTurns((ts) => ts.filter((t) => t.jobId !== jobId));
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -348,7 +349,7 @@ export function Chat() {
         renameSession(sessionId, titleFromMessage(titleSource)).catch(() => {});
       }
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -510,7 +511,7 @@ function DocumentsBar({ sessionId }: { sessionId: string | null }) {
     try {
       await attachDocument(sessionId, picked);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(humanize(err));
     } finally {
       setBusy(false);
     }
@@ -521,7 +522,7 @@ function DocumentsBar({ sessionId }: { sessionId: string | null }) {
     try {
       await deleteDocument(id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(humanize(err));
     }
   };
 

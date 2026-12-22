@@ -3,6 +3,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useVoiceIdentities } from "../lib/hooks";
 import { createVoiceIdentity, deleteVoiceIdentity } from "../lib/ipc";
 import { HelpHint } from "./HelpHint";
+import { humanize } from "../lib/errors";
+import { useConfirm } from "../lib/use-confirm";
 import "./voice-identity-picker.css";
 
 interface VoiceIdentityPickerProps {
@@ -24,6 +26,7 @@ interface VoiceIdentityPickerProps {
  *  (`@tauri-apps/plugin-dialog`); in the browser dev preview it silently
  *  no-ops, same as Video's "Browse…" for a start frame. */
 export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentityPickerProps) {
+  const confirm = useConfirm();
   const { data: identities, refetch } = useVoiceIdentities();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -76,7 +79,7 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
       refetch();
       onChange(identity.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(humanize(err));
     } finally {
       setSaving(false);
     }
@@ -84,12 +87,14 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
 
   const removeCurrent = async () => {
     if (!current) return;
-    if (
-      !window.confirm(`Delete the saved voice "${current.name}"? Its reference clip is removed too.`)
-    ) {
-      return;
-    }
-    await deleteVoiceIdentity(current.id);
+    const isDeleted = await confirm({
+      title: `Delete the voice “${current.name}”?`,
+      body: "Its reference clip is removed too. This cannot be undone.",
+      confirmLabel: "Delete voice",
+      tone: "danger",
+      action: () => deleteVoiceIdentity(current.id),
+    });
+    if (!isDeleted) return;
     refetch();
     onChange(null);
   };

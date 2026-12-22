@@ -2,8 +2,9 @@ import { useId, useState } from "react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { HelpHint } from "../../components/HelpHint";
 import { exportBackup, importBackup, type ImportSummary } from "../../lib/ipc";
+import { humanize } from "../../lib/errors";
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errText = (e: unknown) => (humanize(e));
 
 /** Export / restore a portable backup. The archive carries a database snapshot,
  *  `config.toml` and a model manifest (names + hashes) — never the model files

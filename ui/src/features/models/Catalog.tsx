@@ -15,6 +15,7 @@ import { FileList } from "./FileList";
 import { FitBadge } from "./FitBadge";
 import { weightFiles } from "./registry-files";
 import { TrainingTools } from "./TrainingTools";
+import { humanize } from "../../lib/errors";
 
 /** Readable names for the kinds whose raw id says little on its own; every
  *  other kind reads fine with its underscores turned into spaces. */
@@ -362,7 +363,7 @@ function FeaturedRow({ model }: { model: FeaturedModel }) {
       try {
         setDetails(await registryModel(model.repo));
       } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
+        setErr(humanize(e));
       } finally {
         setLoading(false);
       }

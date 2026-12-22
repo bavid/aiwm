@@ -38,6 +38,7 @@ import {
   type UpscaleParams,
   type VideoParams,
 } from "../../lib/ipc";
+import { humanize } from "../../lib/errors";
 import "./video.css";
 
 const DONE: JobState[] = ["completed", "failed", "cancelled"];
@@ -62,10 +63,7 @@ const SESSION_LABELS: SessionSidebarLabels = {
   create: "+ New session",
   createdName: "New session",
   empty: "No sessions yet.",
-  confirmDelete: (name) =>
-    `Delete “${name}”?
-
-Its clips stay in your history, just ungrouped.`,
+  deleteNote: "Its clips stay in your history, just ungrouped.",
   unsorted: "Ungrouped clips",
 };
 
@@ -260,7 +258,7 @@ export function VideoStudio() {
       setSelectedId(job.id);
       setDetail({ job, events: [] });
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -272,7 +270,7 @@ export function VideoStudio() {
         setDetail(null);
       }
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -294,7 +292,7 @@ export function VideoStudio() {
       setSelectedId(job.id);
       setDetail({ job, events: [] });
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -313,7 +311,7 @@ export function VideoStudio() {
       setSelectedId(fresh.id);
       setDetail({ job: fresh, events: [] });
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 

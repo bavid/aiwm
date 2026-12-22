@@ -26,6 +26,7 @@ import { FitBadge } from "./FitBadge";
 import { PackageDialog } from "./PackageDialog";
 import { cardBaseWarning, primaryBaseLabel } from "./package-plan";
 import { weightFiles } from "./registry-files";
+import { humanize } from "../../lib/errors";
 
 /** Which Discover source is active. Civitai has no "ask my local model"
  *  ranking integration (yet) — that toggle only ever applies to the Hugging
@@ -357,7 +358,7 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
       });
       setPendingId(job.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(humanize(err));
     }
   };
 
@@ -530,7 +531,7 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
     setLinkedError(null);
     civitaiModel(linkedId)
       .then((d) => alive && setLinked(d))
-      .catch((e) => alive && setLinkedError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => alive && setLinkedError(humanize(e)));
     return () => {
       alive = false;
     };
@@ -732,7 +733,7 @@ function CivitaiResultCard({
       try {
         setDetails(await civitaiModel(model.id));
       } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
+        setErr(humanize(e));
       } finally {
         setLoading(false);
       }
@@ -849,7 +850,7 @@ function ResultCard({ model }: { model: RemoteModel }) {
       try {
         setDetails(await registryModel(model.id));
       } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
+        setErr(humanize(e));
       } finally {
         setLoading(false);
       }
@@ -924,7 +925,7 @@ function RecommendCard({ candidate, kind }: { candidate: RecommendCandidate; kin
       try {
         setDetails(await registryModel(candidate.id));
       } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
+        setErr(humanize(e));
       } finally {
         setLoading(false);
       }

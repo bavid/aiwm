@@ -17,6 +17,7 @@ import {
 import { generateImage } from "./generateImage";
 import { JobImage } from "./JobImage";
 import { locationReferencePrompt } from "./storyPrompts";
+import { useConfirm } from "../../lib/use-confirm";
 
 const BLANK_LOCATION: LocationBody = { name: "", description: "" };
 const BLANK_NPC: NpcBody = { name: "", role: "", location_id: null, description: "" };
@@ -59,6 +60,18 @@ function LocationsPanel({
   // character roster (CharactersSection). One location edits at a time.
   const [editingId, setEditingId] = useState<string | null>(null);
   const ids = useId();
+
+  const confirm = useConfirm();
+  const remove = async (loc: StoryLocation) => {
+    const isDeleted = await confirm({
+      title: `Delete the location “${loc.name}”?`,
+      body: "This cannot be undone.",
+      confirmLabel: "Delete location",
+      tone: "danger",
+      action: () => deleteLocation(loc.id),
+    });
+    if (isDeleted) onChanged();
+  };
 
   const create = async () => {
     const name = draft.name.trim();
@@ -145,9 +158,7 @@ function LocationsPanel({
                   <button
                     type="button"
                     className="tile__delete"
-                    onClick={() =>
-                      window.confirm(`Delete "${loc.name}"?`) && deleteLocation(loc.id).then(onChanged)
-                    }
+                    onClick={() => void remove(loc)}
                   >
                     Delete
                   </button>
@@ -259,6 +270,18 @@ function NpcsPanel({
   const [draft, setDraft] = useState<NpcBody>(BLANK_NPC);
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  const confirm = useConfirm();
+  const remove = async (npc: Npc) => {
+    const isDeleted = await confirm({
+      title: `Delete the NPC “${npc.name}”?`,
+      body: "This cannot be undone.",
+      confirmLabel: "Delete NPC",
+      tone: "danger",
+      action: () => deleteNpc(npc.id),
+    });
+    if (isDeleted) onChanged();
+  };
+
   const create = async () => {
     const name = draft.name.trim();
     if (!name) return;
@@ -306,9 +329,7 @@ function NpcsPanel({
                       type="button"
                       className="tile__delete"
                       aria-label={`Delete ${npc.name}`}
-                      onClick={() =>
-                        window.confirm(`Delete "${npc.name}"?`) && deleteNpc(npc.id).then(onChanged)
-                      }
+                      onClick={() => void remove(npc)}
                     >
                       ×
                     </button>

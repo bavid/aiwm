@@ -15,6 +15,7 @@ import {
 import { generateImage } from "./generateImage";
 import { JobImage } from "./JobImage";
 import { characterPortraitPrompt } from "./storyPrompts";
+import { useConfirm } from "../../lib/use-confirm";
 
 /** The persistent Character Sheet -- viewable from anywhere in the Timeline
  *  (an explicit, repeated requirement). Renders as a docked drawer; `null`
@@ -40,6 +41,7 @@ export function CharacterSheet({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const confirm = useConfirm();
   const { data: relationships, refetch: refetchRelationships } = useCharacterRelationships(
     character?.id ?? null,
   );
@@ -136,8 +138,14 @@ export function CharacterSheet({
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete character "${character.name}"? This cannot be undone.`)) return;
-    await deleteCharacter(character.id);
+    const isDeleted = await confirm({
+      title: `Delete the character “${character.name}”?`,
+      body: "This cannot be undone.",
+      confirmLabel: "Delete character",
+      tone: "danger",
+      action: () => deleteCharacter(character.id),
+    });
+    if (!isDeleted) return;
     onClose();
     onChanged();
   };

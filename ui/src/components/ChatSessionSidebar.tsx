@@ -6,7 +6,7 @@ const LABELS: SessionSidebarLabels = {
   create: "+ New chat",
   createdName: "New chat",
   empty: "No chats yet.",
-  confirmDelete: (name) => `Delete “${name}”?\n\nIts messages stay in your history, just unsorted.`,
+  deleteNote: "Its messages stay in your history, just unsorted.",
   unsorted: "Unsorted messages",
 };
 

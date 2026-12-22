@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { jobDetail, submitJob, type Model } from "../lib/ipc";
+import { humanize } from "../lib/errors";
 import "./compare-models.css";
 
 type Side = {
@@ -106,7 +107,7 @@ export function CompareModels({
         set((s) => ({ ...s, state: j.state === "blocked" ? "blocked" : "running" }));
       }
     } catch (err) {
-      set((s) => ({ ...s, state: "failed", error: err instanceof Error ? err.message : String(err) }));
+      set((s) => ({ ...s, state: "failed", error: humanize(err) }));
     }
   };
 

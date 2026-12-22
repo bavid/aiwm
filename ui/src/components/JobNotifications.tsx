@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useJobs } from "../lib/hooks";
 import type { Job } from "../lib/ipc";
+import { type ViewId } from "../shell/views";
 import "./job-notifications.css";
 
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
@@ -11,7 +12,7 @@ type Toast = { id: string; job: Job };
 /** Watches the job list and pops a toast the moment a job crosses into a
  *  terminal state -- so a long image/video render finishing while you're on
  *  a different tab doesn't go unnoticed until you happen to check Jobs. */
-export function JobNotifications({ onNavigate }: { onNavigate: (tab: string) => void }) {
+export function JobNotifications({ onNavigate }: { onNavigate: (view: ViewId) => void }) {
   const { data: jobs } = useJobs();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const prevStates = useRef<Map<string, string>>(new Map());

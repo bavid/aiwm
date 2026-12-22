@@ -8,6 +8,7 @@ import {
   type AssistantTurn,
   type NarrateEngine,
 } from "../lib/prompt-assistant";
+import { humanize } from "../lib/errors";
 import "./prompt-assistant.css";
 
 const DONE: JobState[] = ["completed", "failed", "cancelled"];
@@ -102,7 +103,7 @@ export function PromptAssistant({
       });
       setPendingId(job.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(humanize(err));
     }
   };
 

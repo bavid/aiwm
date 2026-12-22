@@ -15,6 +15,7 @@ import {
   runtimeName,
   type CodingModel,
 } from "./labels";
+import { humanize } from "../../lib/errors";
 
 /** Opens a real, independent terminal running OpenCode or Hermes against a
  *  pinned local model — distinct from the embedded sessions above: the person
@@ -58,7 +59,7 @@ export function LauncherPanel({
       });
       refetch();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(humanize(e));
     } finally {
       setBusy(false);
     }
