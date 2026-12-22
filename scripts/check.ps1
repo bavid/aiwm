@@ -27,6 +27,7 @@ if (Has 'cargo') {
 if ((Test-Path "$root/ui/package.json") -and (Has 'pnpm')) {
     Step 'ui typecheck' { pnpm -C ui run typecheck }
     Step 'ui lint'      { pnpm -C ui run lint }
+    Step 'ui test'      { pnpm -C ui run test }
 } else { Write-Host 'skip: ui (no package.json or pnpm)' -ForegroundColor Yellow }
 
 if ((Test-Path "$root/sidecar/pyproject.toml") -and (Has 'uv')) {
