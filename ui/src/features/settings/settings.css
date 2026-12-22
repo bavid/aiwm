@@ -184,19 +184,13 @@
 
 .settings__save {
   margin-left: auto;
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity var(--dur) var(--ease);
 }
 
-.settings__save:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.set-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .settings__ok {

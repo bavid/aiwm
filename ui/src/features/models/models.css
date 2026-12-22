@@ -60,23 +60,6 @@
   gap: var(--space-2);
 }
 
-.import button {
-  align-self: flex-start;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity var(--dur) var(--ease);
-}
-
-.import button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .import__ok {
   color: var(--load-ok);
   font-size: var(--text-sm);
@@ -97,37 +80,98 @@
   font-size: var(--text-sm);
 }
 
-.model-table th {
-  text-align: left;
+.model-table thead th {
+  padding: 0 var(--space-3) var(--space-2) 0;
   color: var(--muted);
-  font-weight: 500;
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding-bottom: var(--space-2);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* One heading per kind of model. */
+.model-table__group th {
+  padding: var(--space-4) 0 var(--space-2);
   border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-align: left;
+}
+
+.model-table__group .numeric {
+  margin-left: var(--space-1);
+  color: var(--faint);
+  font-weight: 400;
 }
 
 .model-table td {
   padding: var(--space-2) var(--space-3) var(--space-2) 0;
   border-bottom: 1px solid var(--surface-2);
+  vertical-align: top;
 }
 
-/* Numbers stay on one line; names, tags and roles wrap so the table fits
-   the page instead of scrolling sideways. File names and role ids have no
-   spaces (`umt5_xxl_fp8_e4m3fn_scaled`, `training_base_flux2_klein_4b`),
-   so they may break anywhere. */
+.model-table tbody tr:not(.model-table__group):hover {
+  background: color-mix(in oklab, var(--accent) 4%, transparent);
+}
+
 .model-table td.numeric {
   white-space: nowrap;
 }
 
-.model-table td:nth-child(2) {
-  min-width: 9rem;
+/* File names and role ids have no spaces, so they may break anywhere. */
+.model-table .namecell,
+.model-table td span.muted {
+  overflow-wrap: anywhere;
 }
 
-.model-table .namecell,
-.model-table td > span.muted {
-  overflow-wrap: anywhere;
+.model-name {
+  display: flex;
+  min-width: 12rem;
+  gap: var(--space-2);
+}
+
+.model-name__facts {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.model-table__labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.model-table__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.library__filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.library__search {
+  flex: 0 1 300px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.library__search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* --- benchmark score cell (6.5) --- */
@@ -269,13 +313,6 @@
 
 /* --- storage panel (6.8) --- */
 
-.model-table__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
 .st__bar {
   height: 6px;
   border-radius: 3px;
@@ -358,13 +395,6 @@
 }
 
 /* --- tags (6.9) --- */
-
-.tagfilter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 var(--space-3);
-}
 
 .pin-star {
   border: none;
