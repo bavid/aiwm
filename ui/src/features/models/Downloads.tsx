@@ -164,22 +164,22 @@ function DownloadRow({ d, onRemoved }: { d: Download; onRemoved: () => void }) {
       </div>
       <div className="known__actions">
         {d.state === "running" && (
-          <button type="button" onClick={() => pauseDownload(d.id).catch(() => {})}>
+          <button type="button" className="btn" onClick={() => pauseDownload(d.id).catch(() => {})}>
             Pause
           </button>
         )}
         {(d.state === "paused" || d.state === "failed") && (
-          <button type="button" onClick={() => resumeDownload(d.id).catch(() => {})}>
+          <button type="button" className="btn" onClick={() => resumeDownload(d.id).catch(() => {})}>
             Resume
           </button>
         )}
         {d.state !== "done" && d.state !== "failed" && (
-          <button type="button" onClick={() => cancelDownload(d.id).catch(() => {})}>
+          <button type="button" className="btn" onClick={() => cancelDownload(d.id).catch(() => {})}>
             Cancel
           </button>
         )}
         {TERMINAL.includes(d.state) && (
-          <button type="button" onClick={remove} disabled={removing}>
+          <button type="button" className="btn" onClick={remove} disabled={removing}>
             {removing ? "…" : "Remove"}
           </button>
         )}

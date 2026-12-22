@@ -14,6 +14,11 @@ function targetOf(job: Job): string {
   return params?.target_model_id ?? job.model_id ?? "";
 }
 
+/** Roles are the user's call only for files that can hold a conversation;
+ *  image and video models have theirs from the import. */
+const canEditRoles = (m: Model): boolean =>
+  m.format === "gguf" && !m.roles.some((r) => r === "base_diffusion" || r === "base_video");
+
 /** Everything installed, grouped by what it is for. */
 export function ModelLibrary({ models, error }: { models: Model[] | null; error: string | null }) {
   const { data: benchmarks } = useBenchmarks();
@@ -167,7 +172,7 @@ function ModelRow({ model, bench, tags, isPinned, isTesting, isChecking, onToggl
       </td>
       <td>
         <div className="model-table__labels">
-          <RoleCell modelId={model.id} roles={model.roles} editable={model.format === "gguf"} />
+          <RoleCell modelId={model.id} roles={model.roles} editable={canEditRoles(model)} />
           <TagCell modelId={model.id} tags={tags} />
         </div>
       </td>

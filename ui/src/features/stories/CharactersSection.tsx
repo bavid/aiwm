@@ -98,10 +98,10 @@ export function CharactersSection({
             placeholder="Backstory"
           />
           <div className="inline-form__actions">
-            <button type="button" onClick={create} disabled={!draft.name.trim()}>
+            <button type="button" className="btn btn--primary" onClick={create} disabled={!draft.name.trim()}>
               Add character
             </button>
-            <button type="button" onClick={() => setCreating(false)}>
+            <button type="button" className="btn" onClick={() => setCreating(false)}>
               Cancel
             </button>
           </div>

@@ -195,27 +195,6 @@
   margin-top: var(--space-1);
 }
 
-.inline-form__actions button {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.inline-form__actions button:first-child {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-color: transparent;
-  font-weight: 600;
-}
-
-.inline-form__actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .chip button {
   border: none;
   background: transparent;
@@ -373,22 +352,6 @@
   margin-top: var(--space-2);
 }
 
-.tile__actions button,
-.tile__delete {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.tile__delete:hover {
-  color: var(--load-crit);
-  border-color: color-mix(in oklab, var(--load-crit) 40%, var(--border));
-}
-
 /* --- job-backed image (portrait / reference / scene image) --- */
 
 .job-image {
@@ -504,20 +467,6 @@
   gap: var(--space-2);
 }
 
-.char-sheet__edit-actions button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  cursor: pointer;
-}
-
-.char-sheet__edit-actions button:first-child {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-color: transparent;
-}
-
 .char-sheet__section {
   border-top: 1px solid var(--border-soft);
   padding-top: var(--space-3);
@@ -586,14 +535,6 @@
   background: var(--surface-2);
   color: var(--text);
   font-size: var(--text-sm);
-}
-
-.char-sheet__add-row button {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  cursor: pointer;
 }
 
 .char-sheet__delete {
@@ -742,15 +683,6 @@
   gap: var(--space-2);
 }
 
-.scene-card__head-actions button {
-  padding: 2px var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
 .scene-card__stage {
   position: relative;
   border-radius: var(--radius-sm);
@@ -791,15 +723,6 @@
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-}
-
-.scene-card__image-actions > button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  cursor: pointer;
-  font-size: var(--text-sm);
 }
 
 .scene-card__alternates {

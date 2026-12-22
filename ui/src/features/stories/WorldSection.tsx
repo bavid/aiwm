@@ -141,6 +141,7 @@ function LocationsPanel({
                   <button
                     id={`${ids}-gen-${loc.id}`}
                     type="button"
+                    className="btn btn--sm"
                     onClick={() => generateReference(loc)}
                     disabled={generatingId === loc.id}
                   >
@@ -157,7 +158,7 @@ function LocationsPanel({
                   />
                   <button
                     type="button"
-                    className="tile__delete"
+                    className="btn btn--sm btn--stop"
                     onClick={() => void remove(loc)}
                   >
                     Delete
@@ -184,10 +185,10 @@ function LocationsPanel({
             placeholder="Description"
           />
           <div className="inline-form__actions">
-            <button type="button" onClick={create} disabled={!draft.name.trim()}>
+            <button type="button" className="btn btn--primary" onClick={create} disabled={!draft.name.trim()}>
               Add location
             </button>
-            <button type="button" onClick={() => setCreating(false)}>
+            <button type="button" className="btn" onClick={() => setCreating(false)}>
               Cancel
             </button>
           </div>
@@ -244,10 +245,10 @@ function LocationEditForm({
         placeholder="Description"
       />
       <div className="inline-form__actions">
-        <button type="button" onClick={save} disabled={saving || !draft.name.trim()}>
+        <button type="button" className="btn btn--primary" onClick={save} disabled={saving || !draft.name.trim()}>
           {saving ? "Saving…" : "Save"}
         </button>
-        <button type="button" onClick={onCancel} disabled={saving}>
+        <button type="button" className="btn" onClick={onCancel} disabled={saving}>
           Cancel
         </button>
       </div>
@@ -327,7 +328,7 @@ function NpcsPanel({
                     )}
                     <button
                       type="button"
-                      className="tile__delete"
+                      className="btn btn--sm btn--stop"
                       aria-label={`Delete ${npc.name}`}
                       onClick={() => void remove(npc)}
                     >
@@ -354,10 +355,10 @@ function NpcsPanel({
 
       {creating ? (
         <NpcFields draft={draft} locations={locations} onChange={setDraft}>
-          <button type="button" onClick={create} disabled={!draft.name.trim()}>
+          <button type="button" className="btn btn--primary" onClick={create} disabled={!draft.name.trim()}>
             Add NPC
           </button>
-          <button type="button" onClick={() => setCreating(false)}>
+          <button type="button" className="btn" onClick={() => setCreating(false)}>
             Cancel
           </button>
         </NpcFields>
@@ -405,10 +406,10 @@ function NpcEditForm({
 
   return (
     <NpcFields draft={draft} locations={locations} onChange={setDraft} label={`Edit ${npc.name}`}>
-      <button type="button" onClick={save} disabled={saving || !draft.name.trim()}>
+      <button type="button" className="btn btn--primary" onClick={save} disabled={saving || !draft.name.trim()}>
         {saving ? "Saving…" : "Save"}
       </button>
-      <button type="button" onClick={onCancel} disabled={saving}>
+      <button type="button" className="btn" onClick={onCancel} disabled={saving}>
         Cancel
       </button>
     </NpcFields>

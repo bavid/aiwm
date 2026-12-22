@@ -154,7 +154,7 @@ function ColibriRow({
               spellCheck={false}
               disabled={disabled}
             />
-            <button type="button" onClick={register} disabled={disabled || busy || !dir.trim()}>
+            <button type="button" className="btn btn--primary" onClick={register} disabled={disabled || busy || !dir.trim()}>
               {busy ? "Registering…" : "Register"}
             </button>
           </div>

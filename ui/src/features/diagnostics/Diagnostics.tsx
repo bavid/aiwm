@@ -346,7 +346,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
       {isExternal && (
         <div className="rt-setup">
           <span className="muted">{llama?.detail}</span>
-          <button type="button" disabled={busy} onClick={detach}>
+          <button type="button" className="btn btn--sm" disabled={busy} onClick={detach}>
             Detach
           </button>
         </div>
@@ -362,7 +362,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
                   <td className="muted">{m}</td>
                   <td className="muted numeric">:{e.port}</td>
                   <td>
-                    <button type="button" disabled={busy} onClick={() => attach(e.port, m)}>
+                    <button type="button" className="btn btn--sm" disabled={busy} onClick={() => attach(e.port, m)}>
                       Attach
                     </button>
                   </td>
@@ -409,6 +409,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
           />
           <button
             type="button"
+            className="btn btn--sm"
             disabled={busy || !customPort.trim() || !customModel.trim()}
             onClick={() => attach(Number(customPort), customModel.trim())}
           >
@@ -510,7 +511,7 @@ function RuntimeSetup({ detail, label, sizeHint, install }: RuntimeSetupProps) {
 
   return (
     <div className="rt-setup">
-      <button id={buttonId} type="button" onClick={start} disabled={busy || installing}>
+      <button id={buttonId} type="button" className="btn btn--primary" onClick={start} disabled={busy || installing}>
         {installing ? "Setting up…" : busy ? "Starting…" : `Set up ${label}`}
       </button>
       <HelpHint area="diagnostics" setting="runtime-setup" describes={buttonId} />

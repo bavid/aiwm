@@ -184,7 +184,7 @@ export function PromptAssistant({
               }
               spellCheck
             />
-            <button type="submit" disabled={!draft.trim() || !!pendingId}>
+            <button type="submit" className="btn btn--primary" disabled={!draft.trim() || !!pendingId}>
               {pendingId ? "…" : "Send"}
             </button>
           </form>

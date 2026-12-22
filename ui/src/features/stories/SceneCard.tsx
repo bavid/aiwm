@@ -91,10 +91,10 @@ export function SceneCard({
         {scene.redline && <span className="scene-card__redline">{scene.redline}</span>}
         {locationName && <span className="badge badge--soft">{locationName}</span>}
         <div className="scene-card__head-actions">
-          <button type="button" onClick={onEdit}>
+          <button type="button" className="btn btn--sm" onClick={onEdit}>
             Edit
           </button>
-          <button type="button" className="tile__delete" onClick={remove}>
+          <button type="button" className="btn btn--sm btn--stop" onClick={remove}>
             Delete
           </button>
         </div>

@@ -205,10 +205,10 @@ export function CharacterSheet({
             />
           </label>
           <div className="char-sheet__edit-actions">
-            <button type="button" onClick={saveEdit} disabled={!draft.name.trim()}>
+            <button type="button" className="btn btn--primary" onClick={saveEdit} disabled={!draft.name.trim()}>
               Save
             </button>
-            <button type="button" onClick={() => setEditing(false)}>
+            <button type="button" className="btn" onClick={() => setEditing(false)}>
               Cancel
             </button>
           </div>
@@ -254,7 +254,7 @@ export function CharacterSheet({
             placeholder="Add item…"
             onKeyDown={(e) => e.key === "Enter" && addItem()}
           />
-          <button type="button" onClick={addItem} disabled={!newItem.trim()}>
+          <button type="button" className="btn btn--sm" onClick={addItem} disabled={!newItem.trim()}>
             Add
           </button>
         </div>
@@ -289,7 +289,7 @@ export function CharacterSheet({
               onChange={(e) => setRelNote(e.target.value)}
               placeholder="e.g. trusts her with her life"
             />
-            <button type="button" onClick={addRelationship} disabled={!relTargetId || !relNote.trim()}>
+            <button type="button" className="btn btn--sm" onClick={addRelationship} disabled={!relTargetId || !relNote.trim()}>
               Add
             </button>
           </div>

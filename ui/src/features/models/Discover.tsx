@@ -407,7 +407,7 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
           ))}
         </select>
         <HelpHint area="models" setting="reasoner" describes={reasonerFieldId} />
-        <button type="submit" disabled={!query.trim() || !!pendingId}>
+        <button type="submit" className="btn btn--primary" disabled={!query.trim() || !!pendingId}>
           {pendingId ? "Searching…" : "Search"}
         </button>
         {pendingId && (
@@ -817,7 +817,7 @@ function CivitaiResultCard({
           Get
           <span className="visually-hidden"> {model.name ?? model.id} with what it needs</span>
         </button>
-        <button type="button" onClick={toggle}>
+        <button type="button" className="btn btn--sm" onClick={toggle}>
           {open ? "Hide files" : "Files"}
         </button>
       </div>
@@ -902,7 +902,7 @@ function ResultCard({ model }: { model: RemoteModel }) {
       </div>
 
       <div className="known__actions">
-        <button type="button" onClick={toggle}>
+        <button type="button" className="btn btn--sm" onClick={toggle}>
           {open ? "Hide files" : "Files"}
         </button>
       </div>
@@ -979,7 +979,7 @@ function RecommendCard({ candidate, kind }: { candidate: RecommendCandidate; kin
       </div>
 
       <div className="known__actions">
-        <button type="button" onClick={toggle}>
+        <button type="button" className="btn btn--sm" onClick={toggle}>
           {open ? "Hide files" : "Files"}
         </button>
       </div>

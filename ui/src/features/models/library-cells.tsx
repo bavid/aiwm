@@ -58,7 +58,7 @@ export function ScoreCell({
         </span>
       )}
       {canTest && (
-        <button type="button" className="score__test" onClick={run}>
+        <button type="button" className="btn btn--sm" onClick={run}>
           {err ? "retry" : bench ? "re-test" : "Test"}
         </button>
       )}
@@ -256,7 +256,7 @@ export function UpgradeCell({ model, checking }: { model: Model; checking: boole
 
   if (checking) return <span className="score__testing">checking…</span>;
   return (
-    <button type="button" className="score__test" onClick={run}>
+    <button type="button" className="btn btn--sm" onClick={run}>
       Better?
     </button>
   );

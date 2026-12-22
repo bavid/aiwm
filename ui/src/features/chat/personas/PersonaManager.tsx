@@ -223,7 +223,7 @@ export function PersonaManager({
       >
         <div className="persona-manager__head">
           <h2 id={titleId}>Personas</h2>
-          <button type="button" className="persona-manager__close" onClick={requestClose}>
+          <button type="button" className="btn btn--sm" onClick={requestClose}>
             Close
           </button>
         </div>
@@ -263,7 +263,7 @@ export function PersonaManager({
                     >
                       Delete
                     </button>
-                    <button type="button" onClick={() => setConfirmId(null)}>
+                    <button type="button" className="btn btn--sm" onClick={() => setConfirmId(null)}>
                       Cancel
                     </button>
                   </div>
@@ -271,6 +271,7 @@ export function PersonaManager({
                   <div className="persona-row__actions">
                     <button
                       type="button"
+                      className="btn btn--sm"
                       data-edit=""
                       aria-label={`Edit ${p.name}`}
                       onClick={() => edit(p)}
@@ -279,6 +280,7 @@ export function PersonaManager({
                     </button>
                     <button
                       type="button"
+                      className="btn btn--sm"
                       aria-label={`Delete ${p.name}`}
                       onClick={() => setConfirmId(p.id)}
                     >
@@ -407,11 +409,11 @@ export function PersonaManager({
 
             <div className="persona-form__actions">
               {editingId && (
-                <button type="button" onClick={startNew}>
+                <button type="button" className="btn btn--sm" onClick={startNew}>
                   New persona
                 </button>
               )}
-              <button type="submit" className="persona-form__save" disabled={busy}>
+              <button type="submit" className="btn btn--primary" disabled={busy}>
                 {busy ? "Saving…" : editingId ? "Save changes" : "Create persona"}
               </button>
             </div>

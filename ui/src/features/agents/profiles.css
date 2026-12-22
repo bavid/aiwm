@@ -187,25 +187,3 @@
   display: flex;
   gap: var(--space-2);
 }
-
-.profform__buttons button {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.profform__buttons button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.profform__cancel {
-  background: transparent !important;
-  color: var(--muted) !important;
-  border-color: var(--border) !important;
-  font-weight: 400 !important;
-}

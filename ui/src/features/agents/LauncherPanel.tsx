@@ -110,7 +110,7 @@ export function LauncherPanel({
             <dd className="numeric">{status.base_url}</dd>
           </dl>
           {status.warning && <p className="launcher__warn">{status.warning}</p>}
-          <button type="button" onClick={stop} disabled={busy}>
+          <button type="button" className="btn" onClick={stop} disabled={busy}>
             {busy ? "Releasing…" : "Stop & release model"}
           </button>
         </div>
@@ -184,6 +184,7 @@ export function LauncherPanel({
 
           <button
             type="button"
+            className="btn btn--primary"
             onClick={launch}
             disabled={busy || !workspace.trim() || !rtInstalled}
           >

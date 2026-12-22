@@ -219,7 +219,7 @@ export function SessionPanel({
             }}
           />
           <div className="agents__composer-actions">
-            <button type="submit" disabled={!message.trim() || state !== "idle"}>
+            <button type="submit" className="btn btn--primary" disabled={!message.trim() || state !== "idle"}>
               Send
             </button>
             <HelpHint area="agents" setting="approvals" />

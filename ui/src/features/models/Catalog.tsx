@@ -252,10 +252,10 @@ function KnownRow({ model, compact }: { model: KnownModel; compact?: boolean }) 
         </span>
       </div>
       <div className="known__actions">
-        <button type="button" onClick={download} disabled={dl === "queued"}>
+        <button type="button" className="btn btn--sm" onClick={download} disabled={dl === "queued"}>
           {dl === "queued" ? "Queued ✓" : dl === "error" ? "Failed — retry" : "Download & import"}
         </button>
-        <button type="button" onClick={copyLink}>
+        <button type="button" className="btn btn--sm" onClick={copyLink}>
           {copied ? "Copied ✓" : "Copy link"}
         </button>
       </div>
@@ -324,6 +324,7 @@ function StackCard({ stack }: { stack: ModelStack }) {
         <button
           id={downloadAllId}
           type="button"
+          className="btn btn--sm"
           onClick={downloadAll}
           disabled={busy || status === "queued"}
         >
@@ -425,10 +426,10 @@ function FeaturedRow({ model }: { model: FeaturedModel }) {
         )}
       </div>
       <div className="known__actions">
-        <button type="button" onClick={toggle}>
+        <button type="button" className="btn btn--sm" onClick={toggle}>
           {open ? "Hide" : "Show download options"}
         </button>
-        <button type="button" onClick={copyRepoLink}>
+        <button type="button" className="btn btn--sm" onClick={copyRepoLink}>
           {copied ? "Copied ✓" : "Copy repo link"}
         </button>
       </div>

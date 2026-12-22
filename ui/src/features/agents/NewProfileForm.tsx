@@ -193,13 +193,14 @@ export function NewProfileForm({
       <div className="profform__buttons">
         <button
           type="submit"
+          className="btn btn--primary"
           disabled={busy || !name.trim() || !workspace.trim() || !rtInstalled}
         >
           {busy ? "Creating…" : "Create profile"}
         </button>
         <button
           type="button"
-          className="profform__cancel"
+          className="btn"
           onClick={() => onOpenChange(false)}
         >
           Cancel
