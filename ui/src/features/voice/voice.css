@@ -3,7 +3,6 @@
   grid-template-columns: minmax(420px, 1fr) minmax(0, 1.6fr);
   gap: var(--space-4);
   max-width: 1720px;
-  margin: 0 auto;
   align-items: start;
 }
 

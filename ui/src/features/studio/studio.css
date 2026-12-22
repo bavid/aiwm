@@ -7,7 +7,6 @@
   align-items: start;
   gap: var(--space-4);
   max-width: 1720px;
-  margin: 0 auto;
 }
 
 /* It sits right of the session sidebar and takes whatever is left. */

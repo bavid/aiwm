@@ -45,7 +45,7 @@ const COLIBRI: &str = "colibri";
 const TTS: &str = "tts";
 const VISION: &str = "vision";
 /// Synthetic `model_id` for a `dataset_prep` job's [`Target`] — same
-/// reasoning as `UPSCALE_MODEL_ID`: the captioning stage may use one or two
+/// reasoning as `target::UPSCALE_MODEL_ID`: the captioning stage may use one or two
 /// underlying checkpoints (Florence-2, optionally Qwen2.5-VL) depending on
 /// the request, so there is no single library `Model` row to point at; the
 /// scheduler still needs one id to key its VRAM ledger on for the job.

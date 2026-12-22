@@ -5,7 +5,6 @@
   flex: 1;
   min-width: 0;
   max-width: 1100px;
-  margin: 0 auto;
   gap: var(--space-4);
 }
 

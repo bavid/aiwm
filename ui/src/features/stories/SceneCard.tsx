@@ -114,7 +114,13 @@ export function SceneCard({
       </div>
 
       <div className="scene-card__image-actions">
-        <button id={generateId} type="button" onClick={generate} disabled={generating}>
+        <button
+          id={generateId}
+          type="button"
+          className="btn btn--sm"
+          onClick={generate}
+          disabled={generating}
+        >
           {generating ? "Generating…" : canonical ? "Generate alternate" : "Generate image"}
           {anchorJobId && !generating && " (anchored)"}
           {anchorJobId && !generating && (

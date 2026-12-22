@@ -3,7 +3,6 @@
   flex-direction: column;
   gap: var(--space-4);
   max-width: 920px;
-  margin: 0 auto;
   padding-bottom: calc(var(--space-6) * 2);
 }
 
@@ -191,6 +190,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .settings__ok {

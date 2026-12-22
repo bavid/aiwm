@@ -105,12 +105,13 @@ export function createPolledStore() {
     },
 
     /** Asks again now, e.g. after a change. Requests already under way are
-     *  answers from before it, so they are dropped. */
-    refetch(key: string) {
+     *  answers from before it, so they are dropped. Resolves once this request
+     *  has been answered (or has failed), even if the answer is unchanged. */
+    async refetch(key: string): Promise<void> {
       const entry = entries.get(key);
       if (!entry) return;
       entry.landed = entry.requested;
-      void request(entry);
+      await request(entry);
     },
   };
 }

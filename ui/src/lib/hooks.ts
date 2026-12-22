@@ -225,9 +225,16 @@ function usePolled<T>(key: string, fetcher: () => Promise<T>, intervalMs: number
     if (!isActive) return;
     const sync = () => {
       const snapshot = polledStore.read<T>(key);
-      setSeen((prev) =>
-        prev.key === key && prev.snapshot === snapshot ? prev : { key, snapshot },
-      );
+      setSeen((prev) => {
+        if (prev.key !== key) return { key, snapshot };
+        if (prev.snapshot === snapshot) return prev;
+        // A fresh poll that starts with a failure knows less than we do.
+        const isBlankFailure = snapshot.error !== null && snapshot.data === null;
+        return {
+          key,
+          snapshot: isBlankFailure ? { ...snapshot, data: prev.snapshot.data } : snapshot,
+        };
+      });
     };
     const unsubscribe = polledStore.subscribe<T>(key, { fetcher, intervalMs, onChange: sync });
     // Joining a running poll: take what it already knows. A new one has

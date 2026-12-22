@@ -115,6 +115,8 @@ export function PersonaManager({
   // it is worse than no dialog at all for anyone not using a mouse.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // A confirmation on top of this one handles its own keys.
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         requestClose();

@@ -7,7 +7,6 @@
   flex-direction: column;
   gap: var(--space-4);
   max-width: 1100px;
-  margin: 0 auto;
 }
 
 .training__head {
@@ -469,6 +468,12 @@
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.5;
+}
+
+/* The table scrolls inside its card instead of spilling out of it. */
+.loralist__scroll {
+  position: relative;
+  overflow-x: auto;
 }
 
 .loralist__table {

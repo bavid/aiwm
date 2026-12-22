@@ -121,11 +121,15 @@ button {
 .main > div:not([hidden]) > * {
   flex: 1 0 auto;
   min-height: 0;
-  /* In a flex column, `margin: 0 auto` on a page root shrinks it to its
-     content, so a page re-centred at a new width whenever its content
-     changed — the Models section list jumped sideways on every click. Full
-     width (up to the page's own max-width) is what block layout gave. */
+  /* Every page starts at the same left edge, whatever its own max-width, so
+     nothing jumps sideways when you switch tabs. */
   width: 100%;
+}
+
+/* Slim scrollbars everywhere: the default ones take 15px from narrow panes. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
 .status-dot {
