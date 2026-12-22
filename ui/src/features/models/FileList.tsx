@@ -243,7 +243,7 @@ function FileRow({
       {canDownload && (
         <button
           type="button"
-          className="discover__dlbtn"
+          className="btn btn--primary btn--sm"
           disabled={dl === "queued"}
           onClick={download}
         >

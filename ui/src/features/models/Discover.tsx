@@ -270,7 +270,7 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
 
       {!enabled && <p className="muted">Type at least two characters to search.</p>}
       {enabled && loading && !result && <p className="muted">Searching…</p>}
-      {error && <p className="import__err">{error}</p>}
+      {error && <p className="error-text">{error}</p>}
       {note && <p className="discover__stale">{note}</p>}
       {result && result.data.length === 0 && !loading && (
         <p className="muted">No models match — try a broader term or turn off “GGUF only”.</p>
@@ -425,7 +425,7 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
         )}
       </form>
 
-      {error && <p className="import__err">{error}</p>}
+      {error && <p className="error-text">{error}</p>}
       {report && (
         <>
           <p className="muted">{report.note}</p>
@@ -598,13 +598,13 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
             Showing model {linkedId} from the link you pasted — the type and sort above do not
             apply to it.
           </p>
-          {linkedError && <p className="import__err">{linkedError}</p>}
+          {linkedError && <p className="error-text">{linkedError}</p>}
           {!linked && !linkedError && <p className="muted">Loading that model…</p>}
         </>
       ) : (
         <>
           {loading && !result && <p className="muted">Searching…</p>}
-          {error && <p className="import__err">{error}</p>}
+          {error && <p className="error-text">{error}</p>}
           {note && <p className="discover__stale">{note}</p>}
           {types.length === 0 && (
             <p className="muted">Pick at least one type (Checkpoints / LoRAs) to search.</p>
@@ -793,7 +793,7 @@ function CivitaiResultCard({
         {open && (
           <div className="discover__files">
             {loading && <p className="muted">Loading files…</p>}
-            {err && <p className="import__err">{err}</p>}
+            {err && <p className="error-text">{err}</p>}
             {details && (
               <FileList
                 files={details.files}
@@ -882,7 +882,7 @@ function ResultCard({ model }: { model: RemoteModel }) {
         {open && (
           <div className="discover__files">
             {loading && <p className="muted">Loading files…</p>}
-            {err && <p className="import__err">{err}</p>}
+            {err && <p className="error-text">{err}</p>}
             {details && (
               <FileList
                 files={weightFiles(details)}
@@ -963,7 +963,7 @@ function RecommendCard({ candidate, kind }: { candidate: RecommendCandidate; kin
         {open && (
           <div className="discover__files">
             {loading && <p className="muted">Loading files…</p>}
-            {err && <p className="import__err">{err}</p>}
+            {err && <p className="error-text">{err}</p>}
             {details && (
               <FileList
                 files={weightFiles(details)}

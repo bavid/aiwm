@@ -39,7 +39,7 @@ export function LoraList({ loras, isLoading, error, selectedId, onSelect, onDele
         <p className="loralist__guidance">{DATA_GUIDANCE}</p>
       </header>
 
-      {error && <p className="training__err">{error}</p>}
+      {error && <p className="error-text">{error}</p>}
 
       {ordered.length === 0 ? (
         <p className="muted">

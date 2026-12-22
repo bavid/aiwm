@@ -471,11 +471,11 @@ export function Chat() {
             }
           />
           <HelpHint area="chat" setting="composer" describes={composerId} />
-          <button type="submit" disabled={!prompt.trim() || (!!pendingId && !stuck)}>
+          <button type="submit" className="btn btn--primary" disabled={!prompt.trim() || (!!pendingId && !stuck)}>
             {pendingId && !stuck ? "…" : "Send"}
           </button>
         </form>
-        {sendError && <p className="chat__err">{sendError}</p>}
+        {sendError && <p className="error-text">{sendError}</p>}
       </div>
     </div>
   );
@@ -591,10 +591,10 @@ function ChatTurn({
           </>
         )}
         {turn.state === "failed" && (
-          <span className="turn__err">{turn.error ?? "failed"}</span>
+          <span className="error-text">{turn.error ?? "failed"}</span>
         )}
         {turn.state === "blocked" && (
-          <span className="turn__err">{turn.error ?? "not enough VRAM free right now"}</span>
+          <span className="error-text">{turn.error ?? "not enough VRAM free right now"}</span>
         )}
         {turn.state === "cancelled" && !turn.answer && <span className="muted">cancelled</span>}
       </div>

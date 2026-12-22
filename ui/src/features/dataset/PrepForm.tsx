@@ -110,7 +110,7 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
 
   return (
     <div className="datasetform">
-      <div className="datasetform__field">
+      <div className="field">
         <span>
           <label htmlFor={id("root")}>Root folder</label>
           <HelpHint area="dataset" setting="root" describes={id("root")} />
@@ -129,12 +129,12 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
         </div>
       </div>
       {rootPicker.error && (
-        <p className="dataset__err" role="alert">
+        <p className="error-text" role="alert">
           {rootPicker.error}
         </p>
       )}
 
-      <div className="datasetform__field">
+      <div className="field">
         <span>
           <label htmlFor={modeId}>Mode</label>
           <HelpHint area="dataset" setting="mode" describes={modeId} />
@@ -146,7 +146,7 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
       </div>
 
       <div className="datasetform__grid">
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={id("sample-fps")}>Sample rate (fps)</label>
             <HelpHint area="dataset" setting="sample-fps" describes={id("sample-fps")} />
@@ -161,7 +161,7 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
             onChange={(e) => setSampleFps(Number(e.target.value))}
           />
         </div>
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={id("blur-threshold")}>Blur threshold</label>
             <HelpHint area="dataset" setting="blur-threshold" describes={id("blur-threshold")} />
@@ -176,7 +176,7 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
             onChange={(e) => setBlurThreshold(Number(e.target.value))}
           />
         </div>
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={id("duplicate-distance")}>Duplicate distance</label>
             <HelpHint area="dataset" setting="duplicate-distance" describes={id("duplicate-distance")} />
@@ -191,7 +191,7 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
             onChange={(e) => setPhashMaxDistance(Number(e.target.value))}
           />
         </div>
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={id("max-frames-per-clip")}>Max frames per clip (0 = all)</label>
             <HelpHint area="dataset" setting="max-frames-per-clip" describes={id("max-frames-per-clip")} />
@@ -207,7 +207,7 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
           />
         </div>
         {mode === "clips" && (
-          <div className="datasetform__field">
+          <div className="field">
             <span>
               <label htmlFor={id("min-clip-secs")}>Min clip length (s)</label>
               <HelpHint area="dataset" setting="min-clip-secs" describes={id("min-clip-secs")} />
@@ -300,7 +300,7 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
             </div>
             {escalate && chosenCaptioner.supports_escalation && (
               <>
-                <div className="datasetform__field datasetform__field--inline">
+                <div className="field field--inline">
                   <span>
                     <label htmlFor={id("nth")}>Escalate every Nth frame too</label>
                     <HelpHint area="dataset" setting="escalate-every-nth" describes={id("nth")} />
@@ -315,7 +315,7 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
                     onChange={(e) => setEscalateEveryNth(Number(e.target.value))}
                   />
                 </div>
-                <div className="datasetform__field datasetform__field--inline">
+                <div className="field field--inline">
                   <span>
                     <label htmlFor={id("offset")}>Context offset (frames)</label>
                     <HelpHint area="dataset" setting="context-offset" describes={id("offset")} />
@@ -355,14 +355,14 @@ export function PrepForm({ isRunning, error, onStart, onMoreCaptioners }: Props)
 
       <button
         type="button"
-        className="datasetform__go"
+        className="btn btn--primary"
         onClick={start}
         disabled={!root.trim() || isRunning}
       >
         {isRunning ? "Pipeline running…" : "Run pipeline"}
       </button>
       {error && (
-        <p className="dataset__err" role="alert">
+        <p className="error-text" role="alert">
           {error}
         </p>
       )}

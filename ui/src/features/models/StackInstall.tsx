@@ -107,12 +107,12 @@ export function StackInstall({
         onButtonLeft={buttonLeft}
       />
       {error && (
-        <p className="stackinstall__err" role="alert">
+        <p className="error-text" role="alert">
           {error}
         </p>
       )}
       {loadError && progress && (
-        <p className="stackinstall__err">Could not read the download queue: {loadError}</p>
+        <p className="error-text">Could not read the download queue: {loadError}</p>
       )}
     </div>
   );
@@ -153,7 +153,7 @@ function StackInstallBody({
 }: BodyProps) {
   if (!progress) {
     return loadError ? (
-      <p className="stackinstall__err">Could not check what is installed: {loadError}</p>
+      <p className="error-text">Could not check what is installed: {loadError}</p>
     ) : (
       <p className="stackinstall__meta">Checking what is installed…</p>
     );
@@ -167,7 +167,7 @@ function StackInstallBody({
     if (!unusable) return <span className="badge badge--installed">Installed ✓</span>;
     return (
       <>
-        <p className="stackinstall__err">{unusable.text}</p>
+        <p className="error-text">{unusable.text}</p>
         <button
           type="button"
           className="stackinstall__go"
@@ -200,7 +200,7 @@ function StackInstallBody({
         </p>
       )}
       {failed.map((m) => (
-        <p key={m.member.id} className="stackinstall__err">
+        <p key={m.member.id} className="error-text">
           {m.member.file}: {m.error ?? "download failed"}
         </p>
       ))}

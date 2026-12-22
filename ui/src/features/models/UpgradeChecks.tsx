@@ -142,7 +142,7 @@ function Candidate({ c }: { c: UpgradeCandidate }) {
       {!c.installed && !c.gated && (
         <button
           type="button"
-          className="discover__dlbtn"
+          className="btn btn--primary btn--sm"
           disabled={dl === "queued" || dl === "working"}
           onClick={download}
         >

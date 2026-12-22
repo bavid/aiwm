@@ -210,7 +210,7 @@ export function RunCard({
         </p>
       )}
 
-      {run.error_text && <p className="runcard__err">{run.error_text}</p>}
+      {run.error_text && <p className="error-text">{run.error_text}</p>}
 
       <SampleStrip runId={run.id} runName={run.name} tokens={samples} corePort={corePort} />
 
@@ -322,7 +322,7 @@ export function RunCard({
         {detail && <p className="muted">{detail.work_dir}</p>}
       </div>
 
-      {error && <p className="runcard__err">{error}</p>}
+      {error && <p className="error-text">{error}</p>}
     </article>
   );
 }

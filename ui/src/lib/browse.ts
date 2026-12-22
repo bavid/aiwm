@@ -3,8 +3,6 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { humanize } from "./errors";
 
-const errorMessage = (e: unknown) => (humanize(e));
-
 /** Whether a Tauri IPC bridge is present — the app itself, or the dev mock
  *  (which installs one). A plain browser tab has none. */
 function hasTauriBridge(): boolean {
@@ -22,7 +20,23 @@ export async function browseForDirectory(set: (path: string) => void): Promise<s
     if (typeof picked === "string") set(picked);
     return null;
   } catch (e) {
-    return `Could not open the folder picker: ${errorMessage(e)}`;
+    return `Could not open the folder picker: ${humanize(e)}`;
+  }
+}
+
+/** Opens the OS file picker for one image. Resolves like
+ *  {@link browseForDirectory}: `null`, or why the picker failed. */
+export async function browseForImage(set: (path: string) => void): Promise<string | null> {
+  if (!hasTauriBridge()) return null;
+  try {
+    const picked = await open({
+      multiple: false,
+      filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }],
+    });
+    if (typeof picked === "string") set(picked);
+    return null;
+  } catch (e) {
+    return `Could not open the file picker: ${humanize(e)}`;
   }
 }
 
@@ -48,6 +62,6 @@ export async function openFolder(path: string): Promise<string | null> {
     await revealItemInDir(path);
     return null;
   } catch (e) {
-    return `Could not open ${path}: ${errorMessage(e)}`;
+    return `Could not open ${path}: ${humanize(e)}`;
   }
 }

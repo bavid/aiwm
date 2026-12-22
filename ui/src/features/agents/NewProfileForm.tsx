@@ -84,7 +84,7 @@ export function NewProfileForm({
 
   return (
     <form className="profform" onSubmit={submit} aria-label="New agent profile">
-      <div className="profform__field">
+      <div className="field">
         <span>
           <label htmlFor={nameId}>Name</label>
         </span>
@@ -98,7 +98,7 @@ export function NewProfileForm({
         />
       </div>
 
-      <div className="profform__field">
+      <div className="field">
         <span>
           <label htmlFor={runtimeId}>Runtime</label>
           <HelpHint area="agents" setting="runtime" describes={runtimeId} />
@@ -119,7 +119,7 @@ export function NewProfileForm({
         </p>
       )}
 
-      <div className="profform__field">
+      <div className="field">
         <span>
           <label htmlFor={modelFieldId}>Coding model</label>
           <HelpHint area="agents" setting="coding-model" describes={modelFieldId} />
@@ -154,7 +154,7 @@ export function NewProfileForm({
         </p>
       )}
 
-      <div className="profform__field">
+      <div className="field">
         <span>
           <label htmlFor={workspaceId}>Workspace folder</label>
           <HelpHint area="agents" setting="workspace" describes={workspaceId} />
@@ -169,7 +169,7 @@ export function NewProfileForm({
         />
       </div>
 
-      <div className="profform__field">
+      <div className="field">
         <span>
           <label htmlFor={allowedId}>Extra read-only folders (optional, comma-separated)</label>
           <HelpHint area="agents" setting="extra-folders" describes={allowedId} />
@@ -205,7 +205,7 @@ export function NewProfileForm({
           Cancel
         </button>
       </div>
-      {err && <p className="agents__err">{err}</p>}
+      {err && <p className="error-text">{err}</p>}
     </form>
   );
 }

@@ -6,36 +6,8 @@
   margin: 0 auto;
 }
 
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-5);
-}
-
-.card--wide {
-  grid-column: 1 / -1;
-}
-
 .card--gpu {
   border-color: color-mix(in oklab, var(--accent) 35%, var(--border));
-}
-
-.card__head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.card__head h2 {
-  font-size: var(--text-md);
-}
-
-.card__sub {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  margin-left: auto;
 }
 
 .dash__jobs-link {
@@ -123,20 +95,6 @@
 }
 .job-state[data-state="cancelled"] {
   color: var(--muted);
-}
-
-.job-cancel {
-  padding: 1px var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.job-cancel:hover:not(:disabled) {
-  color: var(--load-crit);
-  border-color: color-mix(in oklab, var(--load-crit) 40%, var(--border));
 }
 
 /* setup checklist */
@@ -320,27 +278,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.resident-row__unload-btn {
-  flex: none;
-  background: none;
-  border: 1px solid var(--border);
-  color: var(--muted);
-  border-radius: var(--radius-sm);
-  padding: 2px var(--space-2);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.resident-row__unload-btn:hover {
-  color: var(--text);
-  border-color: var(--load-crit);
-}
-
-.resident-row__unload-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .resident-row__unload-err {

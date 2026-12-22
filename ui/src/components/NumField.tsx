@@ -21,7 +21,7 @@ interface NumFieldProps {
 export function NumField({ label, value, step, min, max, onChange, hint }: NumFieldProps) {
   const id = useId();
   return (
-    <div className="imgform__field">
+    <div className="field">
       <span>
         <label htmlFor={id}>{label}</label>
         {hint?.(id)}

@@ -260,7 +260,7 @@ export function NewRunForm({
       </header>
 
       <div className="runform__grid">
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={ids.target}>Target model</label>
             <HelpHint area="training" setting="target-model" describes={ids.target} />
@@ -283,7 +283,7 @@ export function NewRunForm({
           </select>
         </div>
 
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={ids.startFrom}>Start from</label>
             <HelpHint area="training" setting="start-from" describes={ids.startFrom} />
@@ -310,7 +310,7 @@ export function NewRunForm({
           </select>
         </div>
 
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={ids.dataset}>Dataset</label>
             <HelpHint area="training" setting="dataset" describes={ids.dataset} />
@@ -325,7 +325,7 @@ export function NewRunForm({
           </select>
         </div>
 
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={ids.name}>Run name</label>
             <HelpHint area="training" setting="run-name" describes={ids.name} />
@@ -340,7 +340,7 @@ export function NewRunForm({
           />
         </div>
 
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={ids.trigger}>Trigger word</label>
             <HelpHint area="training" setting="trigger-word" describes={ids.trigger} />
@@ -467,7 +467,7 @@ export function NewRunForm({
       <Preflight status={status} profile={profile} onStatusChanged={onStatusChanged} />
 
       <div className="runform__actions">
-        <button type="submit" className="datasetform__go" disabled={!ready || busy}>
+        <button type="submit" className="btn btn--primary" disabled={!ready || busy}>
           {busy ? "Starting…" : isContinuing ? "Continue training" : "Start training"}
         </button>
         {!ready && !busy && (
@@ -475,7 +475,7 @@ export function NewRunForm({
         )}
       </div>
       {error && (
-        <p className="training__err" role="alert">
+        <p className="error-text" role="alert">
           {error}
         </p>
       )}

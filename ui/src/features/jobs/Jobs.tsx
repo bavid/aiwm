@@ -167,7 +167,7 @@ function CancelButton({ id, onDone }: { id: string; onDone: () => void }) {
     }
   };
   return (
-    <button type="button" className="job-cancel" onClick={click} disabled={busy}>
+    <button type="button" className="btn btn--sm btn--stop" onClick={click} disabled={busy}>
       {busy ? "…" : "Cancel"}
     </button>
   );

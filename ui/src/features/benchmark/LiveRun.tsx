@@ -96,7 +96,7 @@ export function LiveRun({ detail, total, suite, modelName }: Props) {
           stop it and free something yourself.
         </p>
       )}
-      {job.error_text && <p className="bench__err">{job.error_text}</p>}
+      {job.error_text && <p className="error-text">{job.error_text}</p>}
 
       {/* Focusable so the trail can be scrolled with the keyboard alone -- it
           is a scroll container with no other focusable content in it (a

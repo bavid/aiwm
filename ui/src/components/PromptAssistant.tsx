@@ -165,7 +165,7 @@ export function PromptAssistant({
               </div>
             )}
           </div>
-          {error && <p className="prompt-assistant__err">{error}</p>}
+          {error && <p className="error-text">{error}</p>}
 
           <form
             className="prompt-assistant__composer"

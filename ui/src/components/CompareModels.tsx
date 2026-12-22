@@ -134,7 +134,7 @@ export function CompareModels({
       <div className="compare" role="dialog" aria-label="Compare models">
         <div className="compare__head">
           <h2>Compare models</h2>
-          <button type="button" className="job-cancel" onClick={onClose}>
+          <button type="button" className="btn btn--sm btn--stop" onClick={onClose}>
             Close
           </button>
         </div>
@@ -182,9 +182,9 @@ function CompareSide({
         {side.state === "idle" && <span className="muted">Waiting to run.</span>}
         {side.state === "running" && !side.answer && <span className="muted">Thinking…</span>}
         {side.answer}
-        {side.state === "failed" && <span className="compare__err">{side.error ?? "failed"}</span>}
+        {side.state === "failed" && <span className="error-text">{side.error ?? "failed"}</span>}
         {side.state === "blocked" && (
-          <span className="compare__err">{side.error ?? "not enough VRAM free right now"}</span>
+          <span className="error-text">{side.error ?? "not enough VRAM free right now"}</span>
         )}
       </div>
       {side.stats && <div className="compare__stats numeric">{side.stats}</div>}

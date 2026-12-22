@@ -67,7 +67,7 @@ export function BackupCard() {
         <button
           id={exportId}
           type="button"
-          className="backup-btn"
+          className="btn btn--primary"
           disabled={exporting}
           onClick={runExport}
         >
@@ -87,9 +87,9 @@ export function BackupCard() {
           </span>
         )}
       </div>
-      {exportErr && <p className="settings__err">{exportErr}</p>}
+      {exportErr && <p className="error-text">{exportErr}</p>}
 
-      <div className="set-field">
+      <div className="field">
         <span>
           <label htmlFor={pathId}>
             Restore from an export archive — full path to the <code>.zip</code>
@@ -112,14 +112,14 @@ export function BackupCard() {
       <div className="backup-row">
         <button
           type="button"
-          className="backup-btn"
+          className="btn btn--primary"
           disabled={!path.trim() || restoring}
           onClick={runRestore}
         >
           {restoring ? "Staging…" : "Restore"}
         </button>
       </div>
-      {restoreErr && <p className="settings__err">{restoreErr}</p>}
+      {restoreErr && <p className="error-text">{restoreErr}</p>}
 
       {summary && (
         <div className="backup-summary">

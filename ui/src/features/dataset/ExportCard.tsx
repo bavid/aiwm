@@ -45,7 +45,7 @@ export function ExportCard({
   return (
     <div className="card dataset__export">
       <h3>Export</h3>
-      <div className="datasetform__field">
+      <div className="field">
         <span>
           <label htmlFor={destDirId}>Destination folder</label>
           <HelpHint area="dataset" setting="export-destination" describes={destDirId} />
@@ -68,11 +68,11 @@ export function ExportCard({
         </div>
       </div>
       {picker.error && (
-        <p className="dataset__err" role="alert">
+        <p className="error-text" role="alert">
           {picker.error}
         </p>
       )}
-      <div className="datasetform__field datasetform__field--inline">
+      <div className="field field--inline">
         <span>
           <label htmlFor={orderId}>Caption order</label>
           <HelpHint area="dataset" setting="caption-order" describes={orderId} />
@@ -88,7 +88,7 @@ export function ExportCard({
       </div>
       <button
         type="button"
-        className="datasetform__go"
+        className="btn btn--primary"
         onClick={onExport}
         disabled={!destDir.trim() || state.kind === "busy" || keptCount === 0}
       >
@@ -106,7 +106,7 @@ export function ExportCard({
           </button>
         </>
       )}
-      {state.kind === "error" && <p className="dataset__err">{state.message}</p>}
+      {state.kind === "error" && <p className="error-text">{state.message}</p>}
     </div>
   );
 }

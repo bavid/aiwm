@@ -7,22 +7,12 @@
   align-items: start;
 }
 
-.voice .card--wide {
-  grid-column: 1 / -1;
-}
-
 .voice__result {
   grid-column: 2;
   grid-row: 1;
   display: grid;
   gap: var(--space-4);
   align-content: start;
-}
-
-.voice__err {
-  margin: var(--space-2) 0 0;
-  color: var(--load-crit);
-  font-size: var(--text-sm);
 }
 
 @media (max-width: 860px) {
@@ -192,41 +182,6 @@
   gap: var(--space-3);
 }
 
-.voiceform__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-/* The field's caption: plain text, or a `<label for>` beside its `?` hint. */
-.voiceform__field > span {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.voiceform__field textarea,
-.voiceform__field select,
-.voiceform__field input[type="text"] {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-}
-
-.voiceform__field input[type="range"] {
-  width: 100%;
-  accent-color: var(--accent);
-}
-
 .voice__hint {
   font-size: var(--text-xs);
   color: var(--muted);
@@ -236,23 +191,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2) var(--space-3);
-}
-
-.voiceform__go {
-  margin-top: var(--space-1);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity var(--dur) var(--ease);
-}
-
-.voiceform__go:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* --- result --- */
@@ -295,26 +233,6 @@
 .voiceresult__actions {
   display: flex;
   gap: var(--space-2);
-}
-
-.voiceresult__cancel {
-  padding: 1px var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.voiceresult__cancel:hover {
-  color: var(--text);
-  border-color: var(--accent);
-}
-
-.voiceresult__cancel:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* --- history --- */

@@ -133,7 +133,7 @@ export function Settings() {
   if (loadError) {
     return (
       <div className="settings">
-        <p className="settings__err">Could not load settings: {loadError}</p>
+        <p className="error-text">Could not load settings: {loadError}</p>
       </div>
     );
   }
@@ -284,7 +284,7 @@ export function Settings() {
                   </dd>
                 </dl>
                 {revealError && (
-                  <p className="settings__err" role="alert">
+                  <p className="error-text" role="alert">
                     {revealError}
                   </p>
                 )}
@@ -294,7 +294,7 @@ export function Settings() {
                   have old outputs pruned automatically; both at <code>0</code> keeps
                   everything forever (the previous behaviour).
                 </p>
-                <div className="set-field">
+                <div className="field">
                   <span>
                     <label htmlFor={id("age")}>
                       Delete outputs older than (days, 0 = no age limit)
@@ -312,7 +312,7 @@ export function Settings() {
                     }
                   />
                 </div>
-                <div className="set-field">
+                <div className="field">
                   <span>
                     <label htmlFor={id("size")}>Keep total size under (MB, 0 = no size limit)</label>
                     <HelpHint area="settings" setting="retention-size" describes={id("size")} />
@@ -335,7 +335,7 @@ export function Settings() {
                   <button
                     id={id("cleanup")}
                     type="button"
-                    className="set-cleanup__go"
+                    className="btn"
                     disabled={cleaning || !retentionActive}
                     aria-describedby={retentionActive ? undefined : id("cleanup-why")}
                     onClick={handleCleanup}
@@ -357,7 +357,7 @@ export function Settings() {
                         ` — ${cleanupResult.errors.length} could not be removed`}
                     </span>
                   )}
-                  {cleanupError && <span className="settings__err">{cleanupError}</span>}
+                  {cleanupError && <span className="error-text">{cleanupError}</span>}
                 </div>
               </section>
             </>
@@ -370,7 +370,7 @@ export function Settings() {
                   <h2>Scheduler</h2>
                   <span className="card__sub">restart to apply</span>
                 </header>
-                <div className="set-field set-field--inline">
+                <div className="field field--inline">
                   <span>
                     <label htmlFor={id("budget")}>
                       VRAM budget (MB) — <code>0</code> auto-detects the GPU
@@ -394,7 +394,7 @@ export function Settings() {
                   <h2>Model selection (Auto)</h2>
                   <span className="card__sub">restart to apply</span>
                 </header>
-                <div className="set-field">
+                <div className="field">
                   <span>
                     <label htmlFor={id("auto")}>
                       When a job asks for <code>Auto</code>, rank the role's models by their
@@ -429,7 +429,7 @@ export function Settings() {
                   <span className="card__sub">applies on the next model load</span>
                 </header>
                 <div className="set-grid">
-                  <div className="set-field set-field--inline">
+                  <div className="field field--inline">
                     <span>
                       <label htmlFor={id("ngl")}>
                         GPU layers (<code>-ngl</code>) — 999 offloads everything
@@ -444,7 +444,7 @@ export function Settings() {
                       onChange={(e) => patchLlama({ gpu_layers: numeric(e.target.value) })}
                     />
                   </div>
-                  <div className="set-field set-field--inline">
+                  <div className="field field--inline">
                     <span>
                       <label htmlFor={id("ctx")}>
                         Context size (<code>-c</code>) — <code>0</code> caps the model's
@@ -461,7 +461,7 @@ export function Settings() {
                       onChange={(e) => patchLlama({ ctx_size: numeric(e.target.value) })}
                     />
                   </div>
-                  <div className="set-field set-field--inline">
+                  <div className="field field--inline">
                     <span>
                       <label htmlFor={id("timeout")}>Load timeout (seconds)</label>
                       <HelpHint area="settings" setting="load-timeout" describes={id("timeout")} />
@@ -502,7 +502,7 @@ export function Settings() {
                   </label>
                   <HelpHint area="settings" setting="jinja" describes={id("jinja")} />
                 </div>
-                <div className="set-field">
+                <div className="field">
                   <span>
                     <label htmlFor={id("template")}>
                       Chat template override — <code>--chat-template</code>, e.g.{" "}
@@ -527,7 +527,7 @@ export function Settings() {
                     applies live — restarts a running server for you
                   </span>
                 </header>
-                <div className="set-field">
+                <div className="field">
                   <span>
                     <label htmlFor={id("vram-mode")}>
                       VRAM mode — the <code>--*vram</code> flag ComfyUI starts with
@@ -547,7 +547,7 @@ export function Settings() {
                   </select>
                 </div>
                 <div className="set-grid">
-                  <div className="set-field set-field--inline">
+                  <div className="field field--inline">
                     <span>
                       <label htmlFor={id("reserve")}>
                         Reserve VRAM (GB) — <code>--reserve-vram</code>, kept free for the
@@ -568,7 +568,7 @@ export function Settings() {
                     />
                   </div>
                 </div>
-                <div className="set-field">
+                <div className="field">
                   <span>
                     <label htmlFor={id("extra")}>
                       Extra args — appended verbatim (power users), e.g.{" "}
@@ -630,7 +630,7 @@ export function Settings() {
       {section !== "cleanup" && (
       <div className="settings__bar">
         {status && (
-          <span className={status.kind === "ok" ? "settings__ok" : "settings__err"}>
+          <span className={status.kind === "ok" ? "settings__ok" : "error-text"}>
             {status.text}
           </span>
         )}
@@ -682,7 +682,7 @@ function HuggingFaceCard() {
         <h2>Hugging Face</h2>
         <span className="card__sub">restart to apply</span>
       </header>
-      <div className="set-field">
+      <div className="field">
         <span>
           <label htmlFor={tokenId}>
             Access token — optional, only for <strong>gated</strong> repos or if you
@@ -764,7 +764,7 @@ function CivitaiCard({
         <h2>Civitai</h2>
         <span className="card__sub">restart to apply</span>
       </header>
-      <div className="set-field">
+      <div className="field">
         <span>
           <label htmlFor={doorId}>Front door — which Civitai catalogue Discover searches</label>
           <HelpHint area="settings" setting="civitai-front-door" describes={doorId} />
@@ -782,7 +782,7 @@ function CivitaiCard({
           links go to. Adult models only ever show up when you tick “Show NSFW” in Discover.
         </p>
       </div>
-      <div className="set-field">
+      <div className="field">
         <span>
           <label htmlFor={keyId}>
             API key — optional, only for <strong>gated/early-access</strong> content or if you
@@ -854,7 +854,7 @@ function LocalApiCard() {
         <h2>Local API</h2>
         <span className="card__sub">applies immediately</span>
       </header>
-      <div className="set-field">
+      <div className="field">
         <span>
           <label htmlFor={endpointId}>
             Endpoint — point an OpenAI-compatible tool here with{" "}
@@ -871,7 +871,7 @@ function LocalApiCard() {
           spellCheck={false}
         />
       </div>
-      <div className="set-field">
+      <div className="field">
         <span>
           <label htmlFor={tokenId}>
             Bearer token — required; the endpoint refuses every request until one is

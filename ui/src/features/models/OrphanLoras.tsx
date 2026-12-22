@@ -107,7 +107,7 @@ function OrphanRow({ model, onChanged }: { model: Model; onChanged: () => void }
             </option>
           ))}
         </select>
-        <button type="button" className="pkg__go" disabled={!family || busy} onClick={save}>
+        <button type="button" className="btn btn--primary" disabled={!family || busy} onClick={save}>
           {busy ? "Saving…" : "Save"}
         </button>
       </span>

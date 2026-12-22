@@ -122,7 +122,7 @@ export function StorageDirField({
         />
         <button
           type="button"
-          className="storedir__btn"
+          className="btn btn--sm"
           aria-label={`Choose a folder to ${label.toLowerCase()}`}
           onClick={picker.pick}
         >
@@ -131,7 +131,7 @@ export function StorageDirField({
         {isCustom && (
           <button
             type="button"
-            className="storedir__btn"
+            className="btn btn--sm"
             aria-label="Reset to the default folder"
             onClick={() => onChange("")}
           >

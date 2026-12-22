@@ -183,7 +183,7 @@ export function SessionPanel({
         )}
       </div>
 
-      {actionError && <p className="agents__err">{actionError}</p>}
+      {actionError && <p className="error-text">{actionError}</p>}
 
       {!terminal && (
         <form
@@ -236,7 +236,7 @@ export function SessionPanel({
             The transcript stays until you close it; closing it frees the panel for the next
             session.
           </p>
-          <button ref={closeRef} type="button" className="agents__newbtn" onClick={onClosed}>
+          <button ref={closeRef} type="button" className="btn" onClick={onClosed}>
             Close transcript
           </button>
         </div>

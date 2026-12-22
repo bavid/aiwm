@@ -245,7 +245,7 @@ export function Training({ pendingDatasetId, onPendingDatasetConsumed, onTestLor
         />
       )}
 
-      {runsError && <p className="training__err">{runsError}</p>}
+      {runsError && <p className="error-text">{runsError}</p>}
 
       {ordered.length === 0 ? (
         <div className="card training__empty">

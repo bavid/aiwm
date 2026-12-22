@@ -106,7 +106,7 @@ export function AgentsWorkbench() {
             onOpenChange={setFormOpen}
             onCreated={refetch}
           />
-          {startError && <p className="agents__err">{startError}</p>}
+          {startError && <p className="error-text">{startError}</p>}
         </section>
 
         <SessionPanel

@@ -188,11 +188,6 @@
   }
 }
 
-.turn__err {
-  color: var(--load-crit);
-  font-size: var(--text-sm);
-}
-
 .turn__meta {
   display: flex;
   align-items: center;
@@ -241,24 +236,3 @@
   outline-offset: 1px;
 }
 
-.chat__composer button {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity var(--dur) var(--ease);
-}
-
-.chat__composer button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.chat__err {
-  margin: 0;
-  color: var(--load-crit);
-  font-size: var(--text-sm);
-}

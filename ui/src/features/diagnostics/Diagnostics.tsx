@@ -375,7 +375,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
         <p className="muted">Nothing found on the usual ports (Ollama :11434, LM Studio :1234).</p>
       )}
 
-      <div className="set-field">
+      <div className="field">
         <span>
           <label htmlFor={vramId}>
             VRAM estimate (MB) — used for the scheduler's budget math, since AIWM can't
@@ -457,7 +457,7 @@ function UnloadAllButton({
       <button
         id={buttonId}
         type="button"
-        className="diag__unload-btn"
+        className="btn btn--sm btn--stop"
         onClick={click}
         disabled={busy || modelIds.length === 0}
       >

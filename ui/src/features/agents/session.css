@@ -221,18 +221,3 @@
   color: var(--load-crit);
   border-color: color-mix(in oklab, var(--load-crit) 40%, var(--border));
 }
-
-.agents__newbtn {
-  align-self: flex-start;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.agents__newbtn:hover {
-  color: var(--text);
-  border-color: var(--accent);
-}

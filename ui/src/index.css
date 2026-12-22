@@ -10,6 +10,7 @@
 @import "@fontsource/jetbrains-mono/500.css";
 
 @import "./styles/tokens.css";
+@import "./styles/controls.css";
 
 * {
   box-sizing: border-box;

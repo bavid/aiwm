@@ -266,7 +266,7 @@ function SetupChecklist({
               <span className="setup-step__hint">{s.hint}</span>
             </span>
             {!s.done && (
-              <button type="button" className="job-cancel" onClick={() => onNavigate(s.tab)}>
+              <button type="button" className="btn btn--sm btn--stop" onClick={() => onNavigate(s.tab)}>
                 Open
               </button>
             )}
@@ -353,7 +353,7 @@ function UnloadButton({ modelId, onUnloaded }: { modelId: string; onUnloaded: ()
       <button
         id={buttonId}
         type="button"
-        className="resident-row__unload-btn"
+        className="btn btn--sm btn--stop"
         onClick={click}
         disabled={busy}
       >
@@ -455,7 +455,7 @@ function CancelButton({ id, onDone }: { id: string; onDone: () => void }) {
     }
   };
   return (
-    <button type="button" className="job-cancel" onClick={click} disabled={busy}>
+    <button type="button" className="btn btn--sm btn--stop" onClick={click} disabled={busy}>
       {busy ? "…" : "Cancel"}
     </button>
   );

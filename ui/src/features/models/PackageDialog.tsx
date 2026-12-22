@@ -295,7 +295,7 @@ export function PackageDialog({ subject, onClose, onViewDownloads }: Props) {
             {phase.kind === "queued" ? "Close" : "Cancel"}
           </button>
           {phase.kind === "queued" ? (
-            <button ref={viewRef} type="button" className="pkg__go" onClick={onViewDownloads}>
+            <button ref={viewRef} type="button" className="btn btn--primary" onClick={onViewDownloads}>
               View downloads
             </button>
           ) : (
@@ -303,7 +303,7 @@ export function PackageDialog({ subject, onClose, onViewDownloads }: Props) {
               {!itemInstalled && (
                 <button
                   type="button"
-                  className={notRunnable || (offersMissing && planned.length > 0) ? "pkg__alt" : "pkg__go"}
+                  className={notRunnable || (offersMissing && planned.length > 0) ? "btn" : "btn btn--primary"}
                   disabled={busy || !itemBody}
                   onClick={() => queue(false)}
                 >
@@ -313,7 +313,7 @@ export function PackageDialog({ subject, onClose, onViewDownloads }: Props) {
               {offersMissing && (
                 <button
                   type="button"
-                  className="pkg__go"
+                  className="btn btn--primary"
                   disabled={busy || planned.length === 0}
                   onClick={() => queue(true)}
                 >

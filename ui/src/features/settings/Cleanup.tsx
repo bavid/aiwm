@@ -168,7 +168,7 @@ export function Cleanup() {
         <div className="cleanup__toolbar">
           <button
             type="button"
-            className="set-cleanup__go"
+            className="btn"
             disabled={isBusy}
             aria-busy={phase === "scanning"}
             onClick={() => void scan()}
@@ -180,7 +180,7 @@ export function Cleanup() {
           </span>
         </div>
         {scanError && (
-          <p className="settings__err" role="alert">
+          <p className="error-text" role="alert">
             Scan failed: {scanError}
           </p>
         )}

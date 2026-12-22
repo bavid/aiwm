@@ -29,7 +29,7 @@ export function SelectionToolbar({
 
   return (
     <div className="curation__concepts">
-      <label className="datasetform__field datasetform__field--inline" htmlFor={assignSelectId}>
+      <label className="field field--inline" htmlFor={assignSelectId}>
         <span className="dataset__toolbar-label">Concept</span>
         <select
           id={assignSelectId}
@@ -51,7 +51,7 @@ export function SelectionToolbar({
         Remove from concept
       </button>
       {state.kind === "done" && <span className="dataset__toolbar-status">{state.text}</span>}
-      {state.kind === "error" && <span className="dataset__err">{state.text}</span>}
+      {state.kind === "error" && <span className="error-text">{state.text}</span>}
     </div>
   );
 }

@@ -407,7 +407,7 @@ function FeaturedRow({ model }: { model: FeaturedModel }) {
         {open && (
           <div className="discover__files">
             {loading && <p className="muted">Looking up the real file list…</p>}
-            {err && <p className="import__err">{err}</p>}
+            {err && <p className="error-text">{err}</p>}
             {details && (
               <FileList
                 files={weightFiles(details)}

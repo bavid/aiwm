@@ -102,7 +102,7 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
   if (creating) {
     return (
       <div className="voice-identity-picker voice-identity-picker--editing">
-        <div className="voice-identity-picker__field">
+        <div className="field">
           <span>
             <label htmlFor={nameId}>Name</label>
           </span>
@@ -115,7 +115,7 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
             spellCheck={false}
           />
         </div>
-        <div className="voice-identity-picker__field">
+        <div className="field">
           <span>
             <label htmlFor={clipId}>Reference clip</label>
             <HelpHint area="voice" setting="reference-clip" describes={clipId} />
@@ -133,7 +133,7 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
             </button>
           </div>
         </div>
-        <div className="voice-identity-picker__field">
+        <div className="field">
           <span>
             <label htmlFor={transcriptId}>Transcript (exactly what that clip says)</label>
             <HelpHint area="voice" setting="transcript" describes={transcriptId} />
@@ -147,12 +147,12 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
             placeholder="Transcribe the reference clip's words, verbatim"
           />
         </div>
-        {error && <p className="voice-identity-picker__err">{error}</p>}
+        {error && <p className="error-text">{error}</p>}
         <div className="voice-identity-picker__actions">
-          <button type="button" className="voiceform__go" onClick={save} disabled={!canSave}>
+          <button type="button" className="btn btn--primary" onClick={save} disabled={!canSave}>
             {saving ? "Saving…" : "Save voice"}
           </button>
-          <button type="button" className="voice-identity-picker__cancel" onClick={cancelCreate}>
+          <button type="button" className="btn" onClick={cancelCreate}>
             Cancel
           </button>
         </div>

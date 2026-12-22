@@ -54,7 +54,7 @@ export function QueueList({
               </button>
               <button
                 type="button"
-                className="queue-list__cancel"
+                className="btn btn--sm btn--stop"
                 onClick={() => onCancel(j.id)}
                 aria-label={`Cancel ${promptOf(j) || "this job"}`}
               >

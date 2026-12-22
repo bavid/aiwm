@@ -180,14 +180,14 @@ function HermesInstall({ install }: { install?: AgentInstallStatus }) {
         type="button"
         onClick={start}
         disabled={starting || running}
-        className="rtsetup__btn"
+        className="btn"
       >
         {progress ?? (starting ? "Starting…" : "Install Hermes")}
       </button>
       <p className="visually-hidden" aria-live="polite">
         {progress ? `Installing Hermes: ${progress}` : ""}
       </p>
-      {install?.state === "failed" && <p className="agents__err">{install.error}</p>}
+      {install?.state === "failed" && <p className="error-text">{install.error}</p>}
     </div>
   );
 }

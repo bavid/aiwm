@@ -76,7 +76,7 @@ export function BenchForm({
       }}
     >
       <div className="bench__fields">
-        <div className="bench__field">
+        <div className="field">
           <span>
             <label htmlFor={modelField}>Model</label>
             <HelpHint area="benchmark" setting="model" describes={modelField} />
@@ -90,7 +90,7 @@ export function BenchForm({
           </select>
         </div>
 
-        <div className="bench__field">
+        <div className="field">
           <span>
             <label htmlFor={suiteField}>Test set</label>
             <HelpHint area="benchmark" setting="suite" describes={suiteField} />
@@ -105,7 +105,7 @@ export function BenchForm({
           </select>
         </div>
 
-        <div className="bench__field bench__field--runs">
+        <div className="field bench__field--runs">
           <span>
             <label htmlFor={runsField}>Passes per prompt</label>
             <HelpHint area="benchmark" setting="passes" describes={runsField} />
@@ -148,7 +148,7 @@ export function BenchForm({
       )}
 
       <div className="bench__actions">
-        <button id={startField} type="submit" className="bench__go" disabled={!ready || busy}>
+        <button id={startField} type="submit" className="btn btn--primary" disabled={!ready || busy}>
           {busy ? "Running…" : "Start benchmark"}
         </button>
         <HelpHint area="benchmark" setting="start" describes={startField} />
@@ -160,7 +160,7 @@ export function BenchForm({
         {!ready && !busy && <span className="muted">Waiting for the suite catalogue…</span>}
       </div>
 
-      {error && <p className="bench__err">{error}</p>}
+      {error && <p className="error-text">{error}</p>}
     </form>
   );
 }
@@ -188,7 +188,7 @@ function EmptyLibrary({
           : "Benchmarking runs on llama.cpp, so it needs a .gguf chat model in the library. Import one, or pick a recommendation on the Models tab."}
       </p>
       {onGoToModels && (
-        <button type="button" className="bench__go" onClick={onGoToModels}>
+        <button type="button" className="btn btn--primary" onClick={onGoToModels}>
           {hasGguf ? "Open the Model Library" : "Open Models → Discover"}
         </button>
       )}

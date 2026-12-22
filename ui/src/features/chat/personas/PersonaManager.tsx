@@ -361,12 +361,12 @@ export function PersonaManager({
               </div>
             </div>
             {showIconError && (
-              <p className="persona-form__err" id={iconErrorId}>
+              <p className="error-text" id={iconErrorId}>
                 {errors.icon}
               </p>
             )}
             {showNameError && (
-              <p className="persona-form__err" id={nameErrorId}>
+              <p className="error-text" id={nameErrorId}>
                 {errors.name}
               </p>
             )}
@@ -390,7 +390,7 @@ export function PersonaManager({
               />
             </div>
             {showPromptError && (
-              <p className="persona-form__err" id={promptErrorId}>
+              <p className="error-text" id={promptErrorId}>
                 {errors.system_prompt}
               </p>
             )}
@@ -400,7 +400,7 @@ export function PersonaManager({
             </p>
 
             {serverError && (
-              <p className="persona-form__err" role="alert">
+              <p className="error-text" role="alert">
                 {serverError}
               </p>
             )}

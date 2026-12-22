@@ -116,7 +116,7 @@ export function LauncherPanel({
         </div>
       ) : (
         <div className="launcher__form">
-          <div className="profform__field">
+          <div className="field">
             <span>
               <label htmlFor={toolId}>Tool</label>
               <HelpHint area="agents" setting="launcher" describes={toolId} />
@@ -141,7 +141,7 @@ export function LauncherPanel({
             </p>
           )}
 
-          <div className="profform__field">
+          <div className="field">
             <span>
               <label htmlFor={modelFieldId}>Coding model</label>
               <HelpHint area="agents" setting="coding-model" describes={modelFieldId} />
@@ -167,7 +167,7 @@ export function LauncherPanel({
             </p>
           )}
 
-          <div className="profform__field">
+          <div className="field">
             <span>
               <label htmlFor={workspaceId}>Workspace folder</label>
               <HelpHint area="agents" setting="workspace" describes={workspaceId} />
@@ -191,7 +191,7 @@ export function LauncherPanel({
           </button>
         </div>
       )}
-      {err && <p className="agents__err">{err}</p>}
+      {err && <p className="error-text">{err}</p>}
     </section>
   );
 }

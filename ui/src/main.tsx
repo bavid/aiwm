@@ -1,8 +1,9 @@
+// First, so every feature stylesheet comes after the shared controls.
+import "./index.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { applyTheme, getTheme } from "./lib/theme";
-import "./index.css";
 
 // Apply the saved theme before first paint so there is no flash.
 applyTheme(getTheme());

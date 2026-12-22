@@ -20,7 +20,7 @@ export function CleanupHistory({ rows, error, groupLabel }: Props) {
         <span className="card__sub">last {rows.length.toLocaleString()} entries</span>
       </header>
       {error && (
-        <p className="settings__err" role="alert">
+        <p className="error-text" role="alert">
           Could not load the history: {error}
         </p>
       )}

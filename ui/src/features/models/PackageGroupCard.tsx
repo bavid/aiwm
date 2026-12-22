@@ -99,7 +99,7 @@ function StateLine({
             <strong>Works with your {state.baseName}</strong> — made for {group.family.label}.
           </p>
           {state.suggestion && (
-            <button type="button" className="pkg__alt" onClick={() => onComplete(group, "own-base")}>
+            <button type="button" className="btn" onClick={() => onComplete(group, "own-base")}>
               Get the {group.family.label} checkpoint…
             </button>
           )}
@@ -130,7 +130,7 @@ function StateLine({
             </p>
           )}
           <span className="pkgv-state__action">
-            <button type="button" className="pkg__go" onClick={() => onComplete(group, "missing")}>
+            <button type="button" className="btn btn--primary" onClick={() => onComplete(group, "missing")}>
               {state.chooseBase ? "Choose a checkpoint…" : "Download missing…"}
             </button>
             <HelpHint area="models" setting="download-missing" />

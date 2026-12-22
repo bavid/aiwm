@@ -375,7 +375,7 @@ export function Voice() {
             preview();
           }}
         >
-          <label className="voiceform__field">
+          <label className="field">
             <span>Line to narrate</span>
             <textarea
               value={text}
@@ -388,7 +388,7 @@ export function Voice() {
 
           {engine === "kokoro" ? (
             <div className="voiceform__grid">
-              <div className="voiceform__field">
+              <div className="field">
                 <span>
                   <label htmlFor={voiceId}>Voice (advanced)</label>
                   <HelpHint area="voice" setting="voice-advanced" describes={voiceId} />
@@ -408,7 +408,7 @@ export function Voice() {
                   ))}
                 </select>
               </div>
-              <div className="voiceform__field">
+              <div className="field">
                 <span>
                   <label htmlFor={speedId}>Speed — {speed.toFixed(2)}×</label>
                   <HelpHint area="voice" setting="speed" describes={speedId} />
@@ -428,7 +428,7 @@ export function Voice() {
               </div>
             </div>
           ) : (
-            <div className="voiceform__field">
+            <div className="field">
               <span>
                 <label htmlFor={identityId}>Voice</label>
                 <HelpHint area="voice" setting="voice-identity" describes={identityId} />
@@ -446,7 +446,7 @@ export function Voice() {
                 </span>
               ) : (
                 <>
-                  <div className="voiceform__field">
+                  <div className="field">
                     <span>
                       <label htmlFor={narratorId}>Narrator identity (free text)</label>
                       <HelpHint area="voice" setting="narrator-identity" describes={narratorId} />
@@ -472,11 +472,11 @@ export function Voice() {
             </div>
           )}
 
-          <button type="submit" className="voiceform__go" disabled={!canGenerate}>
+          <button type="submit" className="btn btn--primary" disabled={!canGenerate}>
             {pendingId && !stuck ? "Narrating…" : "Preview"}
           </button>
         </form>
-        {sendError && <p className="voice__err">{sendError}</p>}
+        {sendError && <p className="error-text">{sendError}</p>}
       </section>
 
       <div className="voice__result">
@@ -506,7 +506,7 @@ export function Voice() {
             onClean={selected ? () => handleClean(selected.id) : undefined}
             cleaning={!!selected && cleaningId === selected.id}
           />
-          {cleanError && <p className="voice__err">{cleanError}</p>}
+          {cleanError && <p className="error-text">{cleanError}</p>}
         </section>
       </div>
 
@@ -593,7 +593,7 @@ function Result({
       </div>
       <div className="voiceresult__actions">
         {running && onCancel && (
-          <button type="button" className="voiceresult__cancel" onClick={onCancel}>
+          <button type="button" className="btn btn--sm" onClick={onCancel}>
             Stop
           </button>
         )}
@@ -602,7 +602,7 @@ function Result({
             <button
               id={cleanId}
               type="button"
-              className="voiceresult__cancel"
+              className="btn btn--sm"
               onClick={onClean}
               disabled={cleaning}
             >
@@ -612,7 +612,7 @@ function Result({
           </>
         )}
         {!running && onDelete && (
-          <button type="button" className="voiceresult__cancel" onClick={onDelete}>
+          <button type="button" className="btn btn--sm" onClick={onDelete}>
             Delete
           </button>
         )}

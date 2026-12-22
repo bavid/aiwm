@@ -370,15 +370,15 @@ export function DatasetStudio({ onTrainLora, onOpenCaptioners }: Props) {
             </div>
             {lastEvent && <p className="dataset__event">{lastEvent.message}</p>}
             {activeJob?.state === "failed" && activeJob.error_text && (
-              <p className="dataset__err">{activeJob.error_text}</p>
+              <p className="error-text">{activeJob.error_text}</p>
             )}
-            {statusError && <p className="dataset__err">{statusError}</p>}
+            {statusError && <p className="error-text">{statusError}</p>}
             <p className="dataset__counts">
               {frameList.length} item(s) so far — {keptCount} kept for export
             </p>
 
             {activeDataset && (
-              <div className="datasetform__field datasetform__field--inline">
+              <div className="field field--inline">
                 <span>
                   <label htmlFor={triggerId}>Trigger word</label>
                   <HelpHint area="dataset" setting="trigger-word" describes={triggerId} />

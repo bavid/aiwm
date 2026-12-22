@@ -622,7 +622,7 @@ function ImportForm({
         <h2>Import a model</h2>
       </header>
       <form className="import" onSubmit={submit}>
-        <div className="import__field">
+        <div className="field">
           <span>
             <label htmlFor={typeId}>Type</label>
             <HelpHint area="models" setting="import-type" describes={typeId} />
@@ -640,7 +640,7 @@ function ImportForm({
           </select>
         </div>
 
-        <div className="import__field">
+        <div className="field">
           <span>
             <label htmlFor={pathId}>Path to a {typeInfo.ext} file, or a download link</label>
             <HelpHint area="models" setting="import-path" describes={pathId} />
@@ -689,7 +689,7 @@ function ImportForm({
           {busy ? (isLink ? "Queuing…" : "Importing…") : isLink ? "Download & import" : "Import"}
         </button>
       </form>
-      {message && <p className={message.kind === "ok" ? "import__ok" : "import__err"}>{message.text}</p>}
+      {message && <p className={message.kind === "ok" ? "import__ok" : "error-text"}>{message.text}</p>}
     </section>
   );
 }

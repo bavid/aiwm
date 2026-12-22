@@ -51,18 +51,3 @@
   color: var(--muted);
   font-size: var(--text-xs);
 }
-
-.queue-list__cancel {
-  flex-shrink: 0;
-  padding: 1px var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.queue-list__cancel:hover {
-  color: var(--load-crit);
-  border-color: color-mix(in oklab, var(--load-crit) 40%, var(--border));
-}

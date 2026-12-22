@@ -1,0 +1,262 @@
+/* The app's shared controls. Every view builds its forms, buttons, cards and
+   labels from these; a feature stylesheet only adds what is its own (where
+   something sits, not what it looks like). Loaded before every feature
+   stylesheet, so a feature can still adjust a control in its own context. */
+
+/* --- buttons --- */
+
+.btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.btn:active:not(:disabled) {
+  background: color-mix(in oklab, var(--accent) 10%, transparent);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The one thing a form or dialog is for. */
+.btn--primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.btn--primary:hover:not(:disabled),
+.btn--primary:active:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--accent) 85%, var(--text));
+}
+
+.btn--primary[data-tone="danger"] {
+  background: var(--load-crit);
+  color: var(--surface);
+}
+
+.btn--sm {
+  padding: 2px var(--space-3);
+}
+
+.btn--sm:not(.btn--primary) {
+  color: var(--muted);
+}
+
+.btn--sm:not(.btn--primary):hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* Ends something that is running or resident; it only warns on approach. */
+.btn--stop:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--load-crit) 45%, var(--border));
+  color: var(--load-crit);
+}
+
+/* --- chips: small toggles and inline actions --- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.chip:hover {
+  color: var(--text);
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chip label {
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"],
+.chip[aria-expanded="true"] {
+  border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+  color: var(--accent);
+}
+
+.chip.chip--on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.btn:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --- badges: a fact about the thing beside them, never clickable --- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.badge--warn {
+  border-color: color-mix(in oklab, var(--load-warn) 45%, var(--border));
+  color: var(--load-warn);
+}
+
+.badge--pick {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+}
+
+/* --- form fields: a label row above one control --- */
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.field > span > label {
+  cursor: default;
+}
+
+.field input:not([type="checkbox"], [type="radio"], [type="range"]),
+.field select,
+.field textarea {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.field textarea {
+  min-height: 2.4em;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.field input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Label and control side by side. */
+.field--inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.field--inline > span {
+  flex: 1;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+/* --- messages --- */
+
+.error-text {
+  margin: 0;
+  color: var(--load-crit);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.card > .error-text {
+  margin-top: var(--space-2);
+}
+
+/* --- cards --- */
+
+.card {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card--wide {
+  grid-column: 1 / -1;
+}
+
+.card__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.card__head h2 {
+  font-size: var(--text-md);
+}
+
+.card__sub {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
