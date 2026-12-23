@@ -69,7 +69,7 @@ mod imp {
         pub fn assign_child(&self, child: &tokio::process::Child) -> Result<()> {
             let pid = child
                 .id()
-                .and_then(|id| Pid::from_raw(id.cast_signed()))
+                .and_then(|id| i32::try_from(id).ok().and_then(Pid::from_raw))
                 .ok_or_else(|| job_err("child process has no PID (already exited?)"))?;
             self.groups
                 .lock()

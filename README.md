@@ -75,6 +75,7 @@ each capability its own focused screen. Once your models are installed it runs *
 | **Stories** | A story studio that keeps characters consistent across scenes. |
 | **Datasets** | Drop in a folder of videos and pictures. AIWM extracts frames, filters out blurred frames and duplicates, and captions them with a local captioner (WD tagger, Florence-2 or Qwen2.5-VL). You then sort the results on a Keep / Discard board. |
 | **LoRA training** | Train your own LoRA with ai-toolkit using presets, with sample images during training and pause / resume. It's proven end to end on FLUX.2 [klein], and SDXL and Wan 2.2 profiles are included. You can keep training the same LoRA on new datasets, and its history is kept. |
+| **Document models** | Read PDFs such as invoices into JSON with fields you define, correct the values beside the text, export an XRechnung, and train a small model of your own on what you confirmed. See [docs/DOCUMENT_MODELS.md](docs/DOCUMENT_MODELS.md). |
 | **Models** | Search Hugging Face and Civitai and see what fits your card before you download. **Get** downloads a model together with everything it needs (base, text encoder, VAE) in one step. |
 | **Agents** | Coding agents (OpenCode, Hermes) on your own model. Each runs in a single project folder and waits for your approval before every command. |
 | **Benchmark** | Measure tokens per second, load time and VRAM for each model on your hardware. The scheduler then prefers the models that are actually fast. |

@@ -12,7 +12,7 @@ use crate::config::{Config, FALLBACK_VRAM_BUDGET_MB};
 use crate::db::{now_rfc3339, Database};
 use crate::download::DownloadManager;
 use crate::launcher::{AdapterBinaries, Launcher};
-use crate::orchestrator::JobEngine;
+use crate::orchestrator::{DocumentTraining, JobEngine};
 use crate::paths::AppPaths;
 use crate::progress::ProgressHub;
 use crate::registry::{CivitaiSource, HuggingFaceSource, Registry};
@@ -234,7 +234,13 @@ impl App {
             .with_registry(registry.clone())
             .with_colibri(colibri.clone())
             .with_tts(tts.clone())
-            .with_vision(vision.clone(), config.store_path.clone()),
+            .with_vision(vision.clone(), config.store_path.clone())
+            .with_document_training(DocumentTraining {
+                python: training.python_bin(),
+                store: config.store_path.clone(),
+                work_dir: paths.training_dir().join("documents"),
+                offline: offline.clone(),
+            }),
         );
         let coding = Arc::new(LlamaCodingRuntime::new(
             runtimes.clone(),

@@ -1,12 +1,13 @@
 //! Which model and runtime a job runs on, and how much VRAM to plan for it.
 
-use super::{JobEngine, COLIBRI, COMFYUI, DATASET_VISION_MODEL_ID, TTS, VISION};
+use super::{JobEngine, COLIBRI, COMFYUI, DATASET_VISION_MODEL_ID, TRAINING, TTS, VISION};
 use crate::capability::dataset::DatasetPrepRequest;
 use crate::capability::image::ImageRequest;
 use crate::capability::video::VideoRequest;
 use crate::compat::{self, VramEstimate};
 use crate::db::{EventLevel, Job, Model};
-use crate::{recommend, upgrade, CoreError, Result};
+use crate::runtime::training::DOCUMENT_TRAINING_ID;
+use crate::{docmodel, recommend, upgrade, CoreError, Result};
 
 /// Fallback VRAM reservation for a ComfyUI model whose import estimate is
 /// missing — enough for SDXL on a 16 GB card.
@@ -37,6 +38,15 @@ const REFERENCE_VIDEO_PIXEL_FRAMES: u64 = 832 * 480 * 81;
 /// Never scale the headroom below this fraction of the per-family constant —
 /// some fixed sampler/VAE-decode cost remains no matter how small the ask.
 pub(super) const MIN_HEADROOM_RATIO: f64 = 0.4;
+/// The base model a `document_train` job names.
+pub(super) fn document_base(job: &Job) -> Result<&'static docmodel::train::Base> {
+    job.params
+        .get("base")
+        .and_then(serde_json::Value::as_str)
+        .and_then(docmodel::train::base)
+        .ok_or_else(|| CoreError::Config("the job names no base model AIWM can train".into()))
+}
+
 /// Where a job's model should run, after `Auto` resolution.
 pub(super) struct Target {
     pub(super) runtime_id: String,
@@ -114,6 +124,20 @@ impl JobEngine {
                 model_id: DATASET_VISION_MODEL_ID.into(),
                 model_name: DATASET_VISION_MODEL_NAME.into(),
                 vram_mb: job.vram_needed_mb().max(req.vram_estimate_mb()),
+                estimate: None,
+            });
+        }
+        if job.job_type == "document_train" {
+            let base = document_base(job)?;
+            self.db
+                .jobs()
+                .assign(&job.id, TRAINING, DOCUMENT_TRAINING_ID)
+                .await?;
+            return Ok(Target {
+                runtime_id: TRAINING.into(),
+                model_id: DOCUMENT_TRAINING_ID.into(),
+                model_name: format!("training of {}", base.name),
+                vram_mb: job.vram_needed_mb().max(base.vram_mb),
                 estimate: None,
             });
         }

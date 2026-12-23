@@ -53,17 +53,33 @@ export async function browseForFile(
   }
 }
 
-function pickAndUpload(kind: FileKind): Promise<string | null> {
-  return new Promise((resolve, reject) => {
+/** Lets the user pick any number of files; resolves to their paths on the
+ *  core's computer, none when cancelled. */
+export async function browseForFiles(kind: FileKind): Promise<string[]> {
+  if (isInBrowser()) {
+    const paths: string[] = [];
+    for (const file of await pickFiles(kind, true)) paths.push(await uploadFile(file));
+    return paths;
+  }
+  if (!hasTauriBridge()) return [];
+  const picked = await open({ multiple: true, filters: [kind] });
+  return picked === null ? [] : [picked].flat();
+}
+
+async function pickAndUpload(kind: FileKind): Promise<string | null> {
+  const [file] = await pickFiles(kind, false);
+  return file ? uploadFile(file) : null;
+}
+
+/** The browser's own file dialog; empty when cancelled. */
+function pickFiles(kind: FileKind, isMultiple: boolean): Promise<File[]> {
+  return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
+    input.multiple = isMultiple;
     input.accept = kind.extensions.map((e) => `.${e}`).join(",");
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (file) uploadFile(file).then(resolve, reject);
-      else resolve(null);
-    };
-    input.oncancel = () => resolve(null);
+    input.onchange = () => resolve([...(input.files ?? [])]);
+    input.oncancel = () => resolve([]);
     input.click();
   });
 }

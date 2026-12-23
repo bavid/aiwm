@@ -5,6 +5,7 @@ import { Chat } from "./features/chat/Chat";
 import { Dashboard } from "./features/dashboard/Dashboard";
 import { DatasetStudio } from "./features/dataset/Dataset";
 import { Diagnostics } from "./features/diagnostics/Diagnostics";
+import { Documents } from "./features/documents/Documents";
 import { ImageStudio, type ImagePrefill } from "./features/image/Image";
 import { Jobs } from "./features/jobs/Jobs";
 import { Models, type ModelsFocus } from "./features/models/Models";
@@ -84,6 +85,7 @@ export default function App() {
     video: <VideoStudio />,
     voice: <Voice />,
     stories: <Stories />,
+    documents: <Documents />,
     agents: <AgentsWorkbench />,
     dataset: <DatasetStudio onTrainLora={trainFromDataset} onOpenCaptioners={openCaptionerCatalog} />,
     training: (

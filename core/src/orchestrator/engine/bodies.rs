@@ -15,7 +15,8 @@ use crate::capability::dataset::{self, DatasetPrepOutcome, DatasetPrepRequest};
 use crate::capability::image::{self, ImageOutcome};
 use crate::capability::upscale::{self, UpscaleOutcome, UpscaleRequest};
 use crate::capability::video::{self, VideoOutcome};
-use crate::db::{EventLevel, Job};
+use crate::db::{EventLevel, Job, NewJob};
+use crate::docmodel::{run, train};
 use crate::{recommend, upgrade, CoreError, Result};
 
 /// How a job body ended when it did not fail.
@@ -35,6 +36,12 @@ fn require_runtime(actual: &str, expected: &str, message: &str) -> Result<()> {
         runtime: actual.into(),
         message: message.into(),
     })
+}
+
+fn document_template(job: &Job) -> Result<&str> {
+    job.params["template_id"]
+        .as_str()
+        .ok_or_else(|| CoreError::Config("the job names no template".into()))
 }
 
 impl JobEngine {
@@ -101,8 +108,81 @@ impl JobEngine {
                 )?;
                 self.run_dataset_prep(job, cancel).await
             }
+            "document_read" | "document_test" => {
+                require_runtime(
+                    runtime_id,
+                    LLAMACPP,
+                    "documents are read by a language model on llama.cpp",
+                )?;
+                self.run_document_model(job, model_id, cancel).await
+            }
+            "document_train" => self.run_document_train(job, cancel).await,
             _ => Ok(BodyOutcome::Done(None)),
         }
+    }
+
+    /// Reads documents, or tests how well the model reads them.
+    async fn run_document_model(
+        &self,
+        job: &Job,
+        model_id: &str,
+        cancel: watch::Receiver<bool>,
+    ) -> Result<BodyOutcome> {
+        let _ = self.db.models().mark_used(model_id).await;
+        let ended = if job.job_type == "document_test" {
+            let template_id = document_template(job)?;
+            run::test_model(
+                &self.db,
+                &self.llama,
+                &job.id,
+                template_id,
+                model_id,
+                cancel,
+            )
+            .await?
+        } else {
+            let item_ids: Vec<String> = serde_json::from_value(job.params["item_ids"].clone())
+                .map_err(|e| CoreError::Config(format!("the job names no documents: {e}")))?;
+            let name = self.require_model(model_id).await?.name;
+            run::read_items(&self.db, &self.llama, job, &item_ids, &name, cancel).await?
+        };
+        Ok(match ended {
+            Some(()) => BodyOutcome::Done(None),
+            None => BodyOutcome::Cancelled("stopped; what was read so far is kept".into()),
+        })
+    }
+
+    /// Trains a model and queues its test.
+    async fn run_document_train(
+        &self,
+        job: &Job,
+        cancel: watch::Receiver<bool>,
+    ) -> Result<BodyOutcome> {
+        let training = self.document_training.as_ref().ok_or_else(|| {
+            CoreError::Config("document training is not configured on this app".into())
+        })?;
+        let template_id = document_template(job)?;
+        let setup = train::Setup {
+            db: &self.db,
+            job_id: &job.id,
+            python: &training.python,
+            store: &training.store,
+            work_dir: &training.work_dir.join(&job.id),
+            is_offline: training.offline.load(std::sync::atomic::Ordering::Relaxed),
+        };
+        let base = super::target::document_base(job)?;
+        let Some(model_id) = train::train(&setup, template_id, base, cancel).await? else {
+            return Ok(BodyOutcome::Cancelled("stopped; no model was made".into()));
+        };
+        let template = self.db.doc_models().template(template_id).await?;
+        if template.is_some_and(|t| t.verified_for_testing > 0) {
+            let mut test = NewJob::new("document_test");
+            test.runtime_id = Some(LLAMACPP.into());
+            test.model_id = Some(model_id);
+            test.params = serde_json::json!({ "template_id": template_id });
+            self.submit(test).await?;
+        }
+        Ok(BodyOutcome::Done(None))
     }
 
     /// Streams an answer from llama.cpp.

@@ -259,21 +259,21 @@ mod tests {
     #[test]
     fn chat_body_is_unchanged_without_a_system_prompt() {
         assert_eq!(
-            serde_json::to_string(&chat_body("qwen3.6-colibri", "hi", 8, None)).unwrap(),
-            r#"{"max_tokens":8,"messages":[{"content":"hi","role":"user"}],"model":"qwen3.6-colibri","stream":true}"#
+            chat_body("qwen3.6-colibri", "hi", 8, None),
+            serde_json::json!({"max_tokens":8,"messages":[{"content":"hi","role":"user"}],"model":"qwen3.6-colibri","stream":true})
         );
     }
 
     #[test]
     fn chat_body_puts_a_system_prompt_first() {
         assert_eq!(
-            serde_json::to_string(&chat_body("m", "hi", 8, Some("Be brief."))).unwrap(),
-            r#"{"max_tokens":8,"messages":[{"content":"Be brief.","role":"system"},{"content":"hi","role":"user"}],"model":"m","stream":true}"#
+            chat_body("m", "hi", 8, Some("Be brief.")),
+            serde_json::json!({"max_tokens":8,"messages":[{"content":"Be brief.","role":"system"},{"content":"hi","role":"user"}],"model":"m","stream":true})
         );
         // Blank is the same as absent.
         assert_eq!(
-            serde_json::to_string(&chat_body("m", "hi", 8, Some("  "))).unwrap(),
-            serde_json::to_string(&chat_body("m", "hi", 8, None)).unwrap()
+            chat_body("m", "hi", 8, Some("  ")),
+            chat_body("m", "hi", 8, None)
         );
     }
 

@@ -8,6 +8,7 @@
 //! [`spawn`] starts that server plus the background job loop; the returned
 //! [`Services`] handle stops both when dropped.
 
+pub mod doc_models;
 pub mod dto;
 pub mod handlers;
 mod http;

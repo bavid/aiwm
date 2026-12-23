@@ -1,4 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  docItems,
+  docOverview,
+  docScores,
+  type DocItem,
+  type DocOverview,
+  type DocScore,
+} from "./doc-models";
 import { subscribeTelemetry } from "./transport";
 import {
   about,
@@ -487,6 +495,12 @@ export const useEffectivePersona = (sessionId: string | null) =>
 
 /** Saved Dia voice-cloning identities (Voice tab) — set up once, reused by
  *  name across many narration calls. */
+export const useDocOverview = () => usePolled<DocOverview>("doc-overview", docOverview, 4000);
+export const useDocItems = (templateId: string) =>
+  usePolled<DocItem[]>(`doc-items:${templateId}`, () => docItems(templateId), 2000);
+export const useDocScores = (templateId: string) =>
+  usePolled<DocScore[]>(`doc-scores:${templateId}`, () => docScores(templateId), 4000);
+
 export const useVoiceIdentities = () =>
   usePolled<VoiceIdentity[]>("voice-identities", listVoiceIdentities, 4000);
 

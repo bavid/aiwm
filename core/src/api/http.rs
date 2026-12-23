@@ -27,6 +27,7 @@ use super::uploads::{import_from_file, upload};
 use super::web::{guard, Access, Pages, WebOptions};
 use crate::db::JobFilter;
 
+mod doc_models;
 mod packages;
 use crate::orchestrator::JobState;
 use crate::{App, CoreError};
@@ -292,6 +293,7 @@ fn routes(app: Arc<App>) -> Router {
         .route("/logs", get(logs))
         .route("/ws", get(ws_upgrade))
         .route("/ws/jobs/{id}", get(job_progress_ws))
+        .merge(doc_models::routes())
         .with_state(app)
 }
 

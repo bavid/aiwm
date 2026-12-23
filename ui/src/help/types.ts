@@ -21,6 +21,7 @@ export type HelpArea =
   | "stories"
   | "dataset"
   | "training"
+  | "documents"
   | "jobs"
   | "agents"
   | "models"
@@ -40,6 +41,7 @@ export const HELP_AREA_LABEL: Record<HelpArea, string> = {
   stories: "Stories",
   dataset: "Dataset",
   training: "Training",
+  documents: "Documents",
   jobs: "Jobs",
   agents: "Agents",
   models: "Models & Discover",

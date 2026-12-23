@@ -22,6 +22,9 @@ fn telemetry_line(t: &SystemTelemetry) -> String {
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    if let Some(done) = aiwm_core::docmodel::pdf::run_as_reader() {
+        return done;
+    }
     match run().await {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {

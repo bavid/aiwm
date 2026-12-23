@@ -1143,6 +1143,26 @@ Repositories oder Branches (laufen auseinander).
 
 ---
 
+## ADR-029 — Eigene Dokument-Modelle: Text statt Bild, fertiges Modell statt Adapter
+
+**Entscheidung:** AIWM liest den Text im PDF (keine Scans), hält llama.cpp per
+JSON-Schema an die Felder einer Vorlage und trainiert mit den bestätigten Werten
+ein kleines Qwen3. Die trainierten Gewichte ersetzen die passenden in einer Kopie
+der offiziellen Q8_0-Datei. Jedes fünfte Dokument bleibt immer zum Testen zurück.
+
+**Begründung:** Digitale Rechnungen enthalten Text; ein Textmodell ist kleiner,
+schneller und mit wenigen Beispielen trainierbar. Ein ganzes GGUF braucht keinen
+Umwandler, und die Bibliothek behandelt es wie jedes andere Modell.
+
+**Konsequenzen:**
+- (+) Nutzt Trainer, Warteschlange und Bibliothek, die es schon gibt.
+- (−) Jedes trainierte Modell ist so groß wie sein Basismodell (2 bis 4 GB).
+- (−) Scans brauchen später eine Texterkennung.
+- Die XRechnung wird aus geprüften Werten geschrieben; die amtliche Prüfung
+  (KoSIT) macht der Anwender selbst, siehe [DOCUMENT_MODELS.md](DOCUMENT_MODELS.md).
+
+---
+
 ## Offene Entscheidungen
 
 | # | Frage | Status |

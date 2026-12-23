@@ -5,6 +5,7 @@ export type ViewId =
   | "video"
   | "voice"
   | "stories"
+  | "documents"
   | "agents"
   | "dataset"
   | "training"
@@ -41,6 +42,7 @@ export const WORKSPACES: Workspace[] = [
       { id: "benchmark", label: "Benchmark" },
     ],
   },
+  { label: "Documents", views: [{ id: "documents", label: "Documents" }] },
   { label: "Agents", views: [{ id: "agents", label: "Agents" }] },
   { label: "Models", views: [{ id: "models", label: "Models" }] },
 ];

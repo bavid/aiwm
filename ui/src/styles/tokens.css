@@ -37,6 +37,7 @@
   --tone-stories: #43c483;
   --tone-train: #c3a6ff;
   --tone-agents: #ff9d42;
+  --tone-documents: #4fc6c0;
 
   /* The workspace on screen: its colour, and what is written on it. */
   --mode: var(--mode-neutral);
@@ -80,7 +81,7 @@
   color-scheme: light;
 }
 
-:root:is([data-view="image"], [data-view="chat"], [data-view="video"], [data-view="voice"], [data-view="stories"], [data-view="dataset"], [data-view="training"], [data-view="benchmark"], [data-view="agents"]) {
+:root:is([data-view="image"], [data-view="chat"], [data-view="video"], [data-view="voice"], [data-view="stories"], [data-view="dataset"], [data-view="training"], [data-view="benchmark"], [data-view="documents"], [data-view="agents"]) {
   --mode-fg: var(--ink);
 }
 :root[data-view="image"] {
@@ -100,6 +101,9 @@
 }
 :root:is([data-view="dataset"], [data-view="training"], [data-view="benchmark"]) {
   --mode: var(--tone-train);
+}
+:root[data-view="documents"] {
+  --mode: var(--tone-documents);
 }
 :root[data-view="agents"] {
   --mode: var(--tone-agents);

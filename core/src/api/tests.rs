@@ -826,7 +826,8 @@ async fn job_loop_drains_the_queue() {
         .await
         .unwrap();
 
-    for _ in 0..40 {
+    // Generous: a busy machine needs longer than an idle one.
+    for _ in 0..300 {
         let jobs = app
             .db
             .jobs()

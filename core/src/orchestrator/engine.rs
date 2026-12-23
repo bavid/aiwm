@@ -17,6 +17,7 @@ mod target;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -30,6 +31,7 @@ use crate::bench;
 use crate::compat::VramEstimate;
 use crate::db::{EventLevel, Job, JobPatch, Model, NewJob};
 use crate::registry::Registry;
+use crate::runtime::training::DOCUMENT_TRAINING_ID;
 use crate::runtime::{
     ColibriAdapter, ComfyUiAdapter, LlamaCppAdapter, RuntimeRegistry, TtsAdapter, VisionAdapter,
 };
@@ -44,6 +46,7 @@ const COMFYUI: &str = "comfyui";
 const COLIBRI: &str = "colibri";
 const TTS: &str = "tts";
 const VISION: &str = "vision";
+const TRAINING: &str = "training";
 /// Synthetic `model_id` for a `dataset_prep` job's [`Target`] — same
 /// reasoning as `target::UPSCALE_MODEL_ID`: the captioning stage may use one or two
 /// underlying checkpoints (Florence-2, optionally Qwen2.5-VL) depending on
@@ -59,6 +62,17 @@ pub enum JobOutcome {
     Blocked { job_id: String, reason: String },
     Cancelled { job_id: String },
     Failed { job_id: String, error: String },
+}
+
+/// What a `document_train` job needs besides the database.
+#[derive(Debug, Clone)]
+pub struct DocumentTraining {
+    /// The trainer's Python.
+    pub python: PathBuf,
+    pub store: PathBuf,
+    /// Each job gets a folder of its own in here while it runs.
+    pub work_dir: PathBuf,
+    pub offline: Arc<AtomicBool>,
 }
 
 #[derive(Debug)]
@@ -86,6 +100,8 @@ pub struct JobEngine {
     /// captioners' pinned snapshot folders are resolved and integrity-checked
     /// under it (`model::integrity`), never taken from a model row's parent.
     vision_store: PathBuf,
+    /// Set with [`Self::with_document_training`].
+    document_training: Option<DocumentTraining>,
     /// Where image jobs write their output (`<job_id>.png`).
     outputs_dir: PathBuf,
     /// Where a `dataset_prep` job writes its work folder
@@ -134,6 +150,7 @@ impl JobEngine {
             tts: None,
             vision: None,
             vision_store: PathBuf::new(),
+            document_training: None,
             outputs_dir,
             datasets_dir,
             training_dir: PathBuf::new(),
@@ -200,6 +217,14 @@ impl JobEngine {
     pub fn with_vision(mut self, vision: Arc<VisionAdapter>, store_root: PathBuf) -> Self {
         self.vision = Some(vision);
         self.vision_store = store_root;
+        self
+    }
+
+    /// Wire up `job_type=document_train`.
+    #[must_use]
+    pub fn with_document_training(mut self, training: DocumentTraining) -> Self {
+        crate::docmodel::train::clean_up(&training.store, &training.work_dir);
+        self.document_training = Some(training);
         self
     }
 
@@ -282,10 +307,14 @@ impl JobEngine {
 
     async fn drive(&self, job: Job) -> JobOutcome {
         let is_dataset_prep = job.job_type == "dataset_prep";
+        let is_document_train = job.job_type == "document_train";
         let job_id = job.id.clone();
         let outcome = self.drive_to_rest(job).await;
         if is_dataset_prep && !matches!(outcome, JobOutcome::Blocked { .. }) {
             self.release_dataset_captioners(&job_id).await;
+        }
+        if is_document_train && !matches!(outcome, JobOutcome::Blocked { .. }) {
+            self.release_document_training().await;
         }
         outcome
     }
@@ -306,6 +335,14 @@ impl JobEngine {
         self.scheduler.unpin(DATASET_VISION_MODEL_ID);
         if let Err(e) = rt.unload_model(DATASET_VISION_MODEL_ID).await {
             tracing::warn!(%job_id, error = %e, "could not release the dataset captioners");
+        }
+    }
+
+    /// The training process is gone; so is its claim on the card.
+    async fn release_document_training(&self) {
+        self.scheduler.unpin(DOCUMENT_TRAINING_ID);
+        if let Some(rt) = self.registry.get(TRAINING) {
+            let _ = rt.unload_model(DOCUMENT_TRAINING_ID).await;
         }
     }
 
@@ -482,7 +519,8 @@ impl JobEngine {
         if let Some(o) = self.bail_if_cancelled(&mut job, &mut cancel).await? {
             return Ok(o);
         }
-        if request.is_agent_session {
+        // A training process cannot be evicted, only stopped.
+        if request.is_agent_session || job.job_type == "document_train" {
             self.scheduler.pin(&model_id);
         }
 

@@ -986,3 +986,32 @@ fn parse_recommend_params_rejects_an_unknown_kind() {
     .unwrap_err();
     assert!(err.to_string().contains("spreadsheet"));
 }
+
+/// Whatever happens to a document training, the card is free again afterwards.
+#[tokio::test]
+async fn a_failed_document_training_gives_its_video_memory_back() {
+    let db = Database::connect_in_memory().await.unwrap();
+    let registry = RuntimeRegistry::new();
+    let training = Arc::new(FakeRuntimeAdapter::new(crate::runtime::FakeConfig {
+        id: TRAINING.into(),
+        ..Default::default()
+    }));
+    registry.register(training.clone());
+    let scheduler = Arc::new(HybridScheduler::new(registry.clone(), 16_384));
+    let tmp = tempfile::tempdir().unwrap();
+    let engine = test_engine(&db, registry, scheduler).with_document_training(DocumentTraining {
+        python: tmp.path().join("python"),
+        store: tmp.path().join("store"),
+        work_dir: tmp.path().join("work"),
+        offline: Arc::new(AtomicBool::new(true)),
+    });
+    let mut job = NewJob::new("document_train");
+    job.params = serde_json::json!({ "template_id": "gone", "base": "qwen3-1.7b" });
+    engine.submit(job).await.unwrap();
+
+    let outcome = engine.run_next().await.unwrap().unwrap();
+
+    assert!(matches!(outcome, JobOutcome::Failed { .. }), "{outcome:?}");
+    assert_eq!(training.unload_call_count(), 1);
+    assert!(training.loaded_models().is_empty());
+}

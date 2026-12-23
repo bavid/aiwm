@@ -38,6 +38,7 @@ pub mod cleanup;
 pub mod compat;
 pub mod config;
 pub mod db;
+pub mod docmodel;
 pub mod download;
 pub mod edition;
 pub mod error;

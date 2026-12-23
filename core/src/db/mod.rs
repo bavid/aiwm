@@ -10,6 +10,7 @@ mod cleanup_log;
 mod dataset;
 mod dataset_concepts;
 mod datasets;
+mod doc_models;
 mod documents;
 mod downloads;
 mod jobs;
@@ -28,6 +29,7 @@ pub use cleanup_log::{CleanupLogEntry, CleanupLogRepo, NewCleanupLogEntry};
 pub use dataset::{DatasetFrame, DatasetFrameRepo, NewDatasetFrame};
 pub use dataset_concepts::{ConceptRepo, DatasetConcept, NewConcept};
 pub use datasets::{Dataset, DatasetMode, DatasetRepo, NewDataset};
+pub use doc_models::{DocItem, DocModelRepo, DocScore, DocTemplate};
 pub use documents::{Document, DocumentChunk, DocumentRepo, NewDocument};
 pub use downloads::{Download, DownloadRepo, DownloadState, NewDownload};
 pub use jobs::{EventLevel, Job, JobEvent, JobFilter, JobPatch, JobRepo, NewJob};
@@ -121,6 +123,10 @@ impl Database {
 
     pub fn sessions(&self) -> SessionRepo<'_> {
         SessionRepo::new(&self.pool)
+    }
+
+    pub fn doc_models(&self) -> DocModelRepo<'_> {
+        DocModelRepo::new(&self.pool)
     }
 
     pub fn personas(&self) -> PersonaRepo<'_> {

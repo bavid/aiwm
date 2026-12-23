@@ -129,6 +129,13 @@ export function subscribeTelemetry<T>(onReading: (reading: T) => void): () => vo
   };
 }
 
+/** Saves `text` as a file on this computer, from the browser. */
+export function saveText(text: string, name: string): void {
+  const url = URL.createObjectURL(new Blob([text]));
+  saveFromUrl(url, name);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 /** Sends a file from this computer to the core and resolves to the path it
  *  has there. */
 export async function uploadFile(file: File): Promise<string> {

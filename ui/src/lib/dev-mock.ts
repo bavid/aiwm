@@ -25,6 +25,7 @@ import {
   mockDialogOpen,
   mockStorageLocations,
 } from "./dev-mock-storage";
+import { mockDocuments } from "./dev-mock-documents";
 import {
   mockDownloadOrigin,
   mockLibraryPackages,
@@ -3252,11 +3253,14 @@ export function installDevMock(): void {
         return null;
       }
 
-      default:
+      default: {
+        const documents = mockDocuments(cmd, a);
+        if (documents !== undefined) return documents;
         if (cmd === "plugin:dialog|open") return mockDialogOpen(a);
         if (cmd.startsWith("plugin:")) return null; // opener plugin etc. — no-op
         console.warn("dev-mock: unhandled command", cmd);
         return null;
+      }
     }
     // `shouldMockEvents` lets mockIPC handle `plugin:event|listen/unlisten`
     // itself, so `listen()` (useTelemetry) resolves cleanly.

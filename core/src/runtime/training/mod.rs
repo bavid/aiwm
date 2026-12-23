@@ -42,6 +42,10 @@ use crate::Result;
 /// Adapter id — also the `runtimes` table key and the registry key.
 pub const RUNTIME_ID: &str = "training";
 
+/// Stands for a running `document_train` job, as [`TRAINING_MODEL_ID`] does for
+/// a LoRA run.
+pub const DOCUMENT_TRAINING_ID: &str = "document-training";
+
 /// Progress of [`TrainingAdapter::install`], mirrored to the UI status line.
 /// Same serialised shape as `runtime::comfyui::InstallState`.
 #[derive(Debug, Clone, Serialize)]
@@ -100,6 +104,9 @@ pub struct TrainingAdapter {
     /// there but unusable (a half-finished install, a broken driver update).
     env_broken: AtomicBool,
     alive: Mutex<Option<AliveRun>>,
+    /// Video memory a document training holds; the job engine takes and
+    /// returns it, a LoRA run never touches it.
+    documents_vram_mb: Mutex<Option<u64>>,
     /// The subprocess boundary — swapped in tests.
     runner: Arc<dyn CmdRunner>,
     /// [`PROBE_TIMEOUT`] in production; tests shorten it.
@@ -131,6 +138,7 @@ impl TrainingAdapter {
             install_lock: AsyncMutex::new(()),
             env_broken: AtomicBool::new(false),
             alive: Mutex::new(None),
+            documents_vram_mb: Mutex::new(None),
             runner,
             probe_timeout: PROBE_TIMEOUT,
         }
@@ -302,6 +310,12 @@ impl TrainingAdapter {
         self.alive().as_ref().map(|r| r.run_id.clone())
     }
 
+    fn documents(&self) -> std::sync::MutexGuard<'_, Option<u64>> {
+        self.documents_vram_mb
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn alive(&self) -> std::sync::MutexGuard<'_, Option<AliveRun>> {
         self.alive.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -337,6 +351,10 @@ impl RuntimeAdapter for TrainingAdapter {
     /// [`TRAINING_MODEL_ID`] is accepted: this adapter loads no real model,
     /// it only stands in for the detached trainer process while it runs.
     async fn load_model(&self, model_id: &str, vram_mb: u64) -> Result<()> {
+        if model_id == DOCUMENT_TRAINING_ID {
+            *self.documents() = Some(vram_mb);
+            return Ok(());
+        }
         if model_id != TRAINING_MODEL_ID {
             return Err(training_err(format!(
                 "the trainer runtime only reserves {TRAINING_MODEL_ID}, not {model_id}"
@@ -350,6 +368,10 @@ impl RuntimeAdapter for TrainingAdapter {
     /// knows and the real run id [`mark_alive`](TrainingAdapter::mark_alive)
     /// later put on it; anything else is a no-op, like every other adapter.
     async fn unload_model(&self, model_id: &str) -> Result<()> {
+        if model_id == DOCUMENT_TRAINING_ID {
+            *self.documents() = None;
+            return Ok(());
+        }
         let mut alive = self.alive();
         let matches = alive
             .as_ref()
@@ -364,15 +386,17 @@ impl RuntimeAdapter for TrainingAdapter {
     /// queues image/video work behind (and pins, so it is never evicted: the
     /// run is a detached process an unload could not actually stop).
     fn loaded_models(&self) -> Vec<LoadedModel> {
-        self.alive()
-            .as_ref()
-            .map(|r| {
-                vec![LoadedModel {
-                    model_id: TRAINING_MODEL_ID.to_string(),
-                    vram_mb: r.vram_mb,
-                }]
+        let run = self.alive().as_ref().map(|r| r.vram_mb);
+        let documents = *self.documents();
+        [(TRAINING_MODEL_ID, run), (DOCUMENT_TRAINING_ID, documents)]
+            .into_iter()
+            .filter_map(|(id, vram_mb)| {
+                Some(LoadedModel {
+                    model_id: id.to_string(),
+                    vram_mb: vram_mb?,
+                })
             })
-            .unwrap_or_default()
+            .collect()
     }
 
     /// The one-line status the Settings card shows — same phrasing shape as
@@ -628,6 +652,20 @@ mod tests {
             .unload_model(TRAINING_MODEL_ID)
             .await
             .expect("a second unload is a no-op");
+
+        // A document training is counted by itself.
+        let adapter_holds =
+            || -> Vec<u64> { adapter.loaded_models().iter().map(|m| m.vram_mb).collect() };
+        adapter
+            .load_model(DOCUMENT_TRAINING_ID, 8_000)
+            .await
+            .expect("reserved");
+        assert_eq!(adapter_holds(), [8_000]);
+        assert_eq!(adapter.alive_run(), None);
+        adapter
+            .unload_model(DOCUMENT_TRAINING_ID)
+            .await
+            .expect("released");
 
         // Anything that is not the reservation id is refused rather than
         // silently pretending a model loaded.

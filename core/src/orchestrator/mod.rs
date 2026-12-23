@@ -4,5 +4,5 @@
 mod engine;
 mod state;
 
-pub use engine::{JobEngine, JobOutcome};
+pub use engine::{DocumentTraining, JobEngine, JobOutcome};
 pub use state::JobState;

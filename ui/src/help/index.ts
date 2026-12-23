@@ -5,6 +5,7 @@ import { DASHBOARD_TOPICS } from "./dashboard.ts";
 import { DATASET_CURATION_TOPICS } from "./dataset-curation.ts";
 import { DATASET_TOPICS } from "./dataset.ts";
 import { DIAGNOSTICS_TOPICS } from "./diagnostics.ts";
+import { DOCUMENTS_TOPICS } from "./documents.ts";
 import { GETTING_STARTED_TOPICS } from "./getting-started.ts";
 import { IMAGE_TOPICS } from "./image.ts";
 import { JOBS_TOPICS } from "./jobs.ts";
@@ -39,6 +40,7 @@ export const HELP_AREAS: readonly HelpAreaContent[] = [
   { id: "stories", label: HELP_AREA_LABEL.stories, topics: STORIES_TOPICS },
   { id: "dataset", label: HELP_AREA_LABEL.dataset, topics: [...DATASET_TOPICS, ...DATASET_CURATION_TOPICS] },
   { id: "training", label: HELP_AREA_LABEL.training, topics: TRAINING_TOPICS },
+  { id: "documents", label: HELP_AREA_LABEL.documents, topics: DOCUMENTS_TOPICS },
   { id: "jobs", label: HELP_AREA_LABEL.jobs, topics: JOBS_TOPICS },
   { id: "agents", label: HELP_AREA_LABEL.agents, topics: AGENTS_TOPICS },
   { id: "models", label: HELP_AREA_LABEL.models, topics: MODELS_TOPICS },

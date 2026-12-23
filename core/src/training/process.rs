@@ -196,7 +196,9 @@ pub async fn kill_tree(pid: u32, image: &str) -> Result<()> {
         );
         return Ok(());
     }
-    let group = Pid::from_raw(pid.cast_signed())
+    let group = i32::try_from(pid)
+        .ok()
+        .and_then(Pid::from_raw)
         .ok_or_else(|| training_err(format!("{pid} is not a process id")))?;
     match kill_process_group(group, Signal::KILL) {
         Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
