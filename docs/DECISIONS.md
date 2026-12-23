@@ -1088,6 +1088,61 @@ braucht keine Windows-Profil-Roaming-Semantik.
 
 ---
 
+## ADR-027 — Linux und Docker: der Core liefert die Oberfläche an den Browser
+
+**Status:** angenommen (2026-12-23)
+
+**Kontext:** AIWM lief nur als Tauri-App unter Windows. Gewünscht ist Betrieb
+unter Linux und per Docker, dort oft ohne Desktop.
+
+**Entscheidung:** `aiwm-cored` liefert mit `AIWM_WEB_DIR` die gebaute Oberfläche
+selbst aus. Dieselbe UI spricht dann HTTP statt Tauri-IPC
+(`ui/src/lib/transport.ts`, Routentabelle in `web-routes.ts`; ein Test prüft,
+dass jeder Befehl eine Route hat). Dateien aus dem Browser gehen über
+`POST /uploads/{name}` in den Datenordner, danach gilt überall wieder ein Pfad.
+
+Der Zugriffsschutz (`core/src/api/web.rs`) gilt immer: fremder `Host` oder
+`Origin` wird abgelehnt. Im Browser-Betrieb ist ein Passwort Pflicht, auch auf
+Loopback: Ein Proxy auf demselben Rechner oder ein Nachbar-Container sieht für
+den Core aus wie ein lokaler Browser. `/v1` behält seine eigene Token-Prüfung.
+
+**Alternativen:** Tauri unter Linux (braucht einen Desktop, hilft Docker nicht);
+eigener Web-Server vor dem Core (zweiter Prozess, dieselben Routen doppelt).
+
+**Konsequenzen:**
+- (+) Eine Oberfläche, ein Core, kein zweiter Codepfad für Funktionen.
+- (−) Neue Befehle brauchen eine HTTP-Route und einen Eintrag in der Tabelle.
+- (−) Keine eigene Verschlüsselung: fürs LAN ein Proxy mit HTTPS davor.
+- llama.cpp ist unter Linux auf eine neuere Version gepinnt als unter Windows,
+  weil es für die ältere kein CUDA-Paket für Linux gibt.
+
+---
+
+## ADR-028: Zwei Versionen, NSFW und Business
+
+**Status:** akzeptiert (2026-12-23)
+
+**Kontext:** AIWM soll es als Version mit allem (Civitai Red ausdrücklich
+eingeschlossen) und als Version für Firmen geben.
+
+**Entscheidung:** Ein Quellcode, die Version legt das Cargo-Feature `business`
+beim Bauen fest (`core/src/edition.rs`). Durchgesetzt wird sie im Core an drei
+Stellen: `Registry` (Suche, Details, Vorschaubilder), `CivitaiFrontDoor` und
+`DownloadManager`. Die Oberfläche blendet nur aus, was der Core ohnehin
+ablehnt. Übersicht: [EDITIONS.md](EDITIONS.md).
+
+**Alternativen:** Schalter in den Einstellungen (jeder kann ihn umlegen); zwei
+Repositories oder Branches (laufen auseinander).
+
+**Konsequenzen:**
+- (+) Eine Business-Version lässt sich nicht per Einstellung umschalten.
+- (−) Erkannt wird nur, was Quelle oder Anbieter gekennzeichnet haben; Eingaben,
+  Ergebnisse und importierte Dateien prüft sie nicht.
+- Neue Installationen der NSFW-Version starten mit `civitai.red`; „Show NSFW"
+  bleibt aus, bis man es anhakt, und wird dann gemerkt.
+
+---
+
 ## Offene Entscheidungen
 
 | # | Frage | Status |
@@ -1095,7 +1150,7 @@ braucht keine Windows-Profil-Roaming-Semantik.
 | A | Primäre LLM-Runtime | ✅ llama.cpp (ADR-006) |
 | B | Manage-first ohne freie Env-Konfiguration | ✅ Ja (ADR-002) |
 | C | UI-Sprache | ✅ Default: Englisch, i18n-fähig |
-| D | Netzwerk-Exposure | ✅ nur Loopback (ADR-008) |
+| D | Netzwerk-Exposure | ✅ nur Loopback (ADR-008), im Browser per Passwort weiter (ADR-027) |
 | E | Agent-Runtimes | ✅ Hermes Agent + OpenCode (ADR-010) |
 | F | Tool-Lizenz | ✅ privat, non-commercial (ADR-011) |
 | G | SSD-Kapazität / Store-Pfad | ✅ `E:\AI\models`, ~1,5 TB frei (ADR-012) |

@@ -634,6 +634,10 @@ meta:
   version: '1.0'
 "#;
 
+        let expected = expected.replace(
+            r"anime_style_v1\output",
+            &format!("anime_style_v1{}output", std::path::MAIN_SEPARATOR),
+        );
         assert_eq!(yaml, expected);
     }
 

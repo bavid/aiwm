@@ -210,8 +210,10 @@ impl App {
             .filter(|s| !s.is_empty());
         let civitai_registry = Arc::new(Registry::new(
             Box::new(
-                CivitaiSource::for_front_door(config.civitai.front_door)?
-                    .with_token(civitai_token.clone()),
+                CivitaiSource::for_front_door(
+                    config.civitai.front_door.for_edition(crate::Edition::BUILT),
+                )?
+                .with_token(civitai_token.clone()),
             ),
             paths.cache_dir().join("civitai_registry"),
             offline.clone(),

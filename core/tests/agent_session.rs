@@ -9,7 +9,6 @@
 //! `aiwm-fake-llama` and `aiwm-fake-opencode` fixtures — no real binaries, no
 //! coding model.
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

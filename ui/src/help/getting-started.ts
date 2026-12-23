@@ -31,7 +31,7 @@ export const GETTING_STARTED_TOPICS: readonly HelpTopic[] = [
       {
         kind: "steps",
         items: [
-          "Diagnostics → Runtimes: press \"Set up llama.cpp\" (about 645 MB) for chat, coding and benchmarks; \"Set up ComfyUI\" (several GB — PyTorch is a large download) for images, video and upscaling. Both run in the background; the row shows the download and unpack progress.",
+          "Diagnostics → Runtimes: press \"Set up llama.cpp\" (650 to 850 MB) for chat, coding and benchmarks; \"Set up ComfyUI\" (several GB — PyTorch is a large download) for images, video and upscaling. Both run in the background; the row shows the download and unpack progress.",
           "Models → Add models: pick a curated stack. \"Download entire stack\" queues every file a model needs (a FLUX stack is four files); the fit badge tells you beforehand whether it fits your card. A .gguf or .safetensors you already have can be imported by path on the same page.",
           "Generate: type a message on the Chat tab, or a prompt on the Image tab. The first image job of a session also starts the ComfyUI server and loads the model, so it is slower than the ones after it.",
         ],

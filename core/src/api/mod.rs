@@ -2,7 +2,8 @@
 //! **same** [`handlers`] outputs:
 //!
 //! - Tauri IPC — thin `#[tauri::command]` wrappers in `src-tauri`
-//! - a loopback HTTP + WebSocket server on `127.0.0.1:<core_api_port>` (ADR-008)
+//! - an HTTP + WebSocket server on `127.0.0.1:<core_api_port>` (ADR-008), which
+//!   `aiwm-cored` can also use to serve the interface to a browser ([`WebOptions`])
 //!
 //! [`spawn`] starts that server plus the background job loop; the returned
 //! [`Services`] handle stops both when dropped.
@@ -11,10 +12,12 @@ pub mod dto;
 pub mod handlers;
 mod http;
 pub mod packages;
+mod uploads;
+mod web;
 
-pub use http::router;
+pub use web::WebOptions;
 
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -39,14 +42,19 @@ pub struct ApiServer {
 }
 
 impl ApiServer {
-    /// Bind and serve. `addr` should always be loopback in production.
+    /// Bind and serve the plain API, without the interface.
     pub async fn bind(app: Arc<App>, addr: SocketAddr) -> Result<Self> {
+        Self::bind_web(app, addr, &WebOptions::default()).await
+    }
+
+    async fn bind_web(app: Arc<App>, addr: SocketAddr, web: &WebOptions) -> Result<Self> {
+        let router = http::router(app, web)?;
         let listener = tokio::net::TcpListener::bind(addr)
             .await
             .map_err(CoreError::Io)?;
         let addr = listener.local_addr().map_err(CoreError::Io)?;
         let task = tokio::spawn(async move {
-            if let Err(e) = axum::serve(listener, http::router(app)).await {
+            if let Err(e) = axum::serve(listener, router).await {
                 tracing::error!(error = %e, "core API server stopped");
             }
         });
@@ -86,14 +94,23 @@ impl Drop for Services {
 /// Start the loopback API (on `127.0.0.1:core_api_port`), the job loop and the
 /// download worker.
 pub async fn spawn(app: Arc<App>) -> Result<Services> {
-    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, app.config.core_api_port));
-    spawn_on(app, addr).await
+    spawn_web(app, &WebOptions::default()).await
+}
+
+/// Like [`spawn`], reached the way `web` says.
+pub async fn spawn_web(app: Arc<App>, web: &WebOptions) -> Result<Services> {
+    let addr = SocketAddr::from((web.listen, app.config.core_api_port));
+    start(app, addr, web).await
 }
 
 /// Like [`spawn`] but with an explicit bind address (tests use `127.0.0.1:0`).
 pub async fn spawn_on(app: Arc<App>, api_addr: SocketAddr) -> Result<Services> {
-    let api = ApiServer::bind(app.clone(), api_addr).await?;
-    tracing::info!(addr = %api.addr, "core API listening (loopback only)");
+    start(app, api_addr, &WebOptions::default()).await
+}
+
+async fn start(app: Arc<App>, api_addr: SocketAddr, web: &WebOptions) -> Result<Services> {
+    let api = ApiServer::bind_web(app.clone(), api_addr, web).await?;
+    tracing::info!(addr = %api.addr, "core API listening");
 
     let download_worker = tokio::spawn(app.downloads.clone().run());
     let job_loop = tokio::spawn(run_job_loop(app));

@@ -5,7 +5,6 @@
 //! Real `JobEngine` + real `LlamaCppAdapter` + real `ComfyUiAdapter` against the
 //! two fake servers. Windows only (matches the other runtime integration tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

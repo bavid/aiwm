@@ -20,7 +20,6 @@
 //! wires it (`AppPaths::rooted` + the real on-disk database + the same
 //! adapter/registry/scheduler objects), so only the poller is missing.
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::{Path, PathBuf};
@@ -68,7 +67,7 @@ fn fixture_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_aiwm-fake-trainer"))
 }
 
-/// The image name `tasklist`/`taskkill` see for the fixture — derived from the
+/// The image name the system lists the fixture under — derived from the
 /// binary itself rather than hard-coded, so a renamed fixture cannot silently
 /// make every liveness check report "dead".
 fn fixture_image() -> String {
@@ -104,9 +103,23 @@ impl Drop for PidGuard {
     fn drop(&mut self) {
         let pids = std::mem::take(&mut *self.pids.lock().unwrap_or_else(PoisonError::into_inner));
         for pid in pids {
-            let _ = std::process::Command::new("taskkill")
-                .args(["/PID", &pid.to_string(), "/T", "/F"])
-                .output();
+            let (program, args) = if cfg!(windows) {
+                (
+                    "taskkill",
+                    vec![
+                        "/PID".to_string(),
+                        pid.to_string(),
+                        "/T".into(),
+                        "/F".into(),
+                    ],
+                )
+            } else {
+                (
+                    "kill",
+                    vec!["-KILL".to_string(), "--".into(), format!("-{pid}")],
+                )
+            };
+            let _ = std::process::Command::new(program).args(args).output();
         }
     }
 }

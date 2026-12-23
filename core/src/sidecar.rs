@@ -16,7 +16,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
 
-use crate::runtime::JobObject;
+use crate::runtime::{lead_own_group, JobObject};
 use crate::{CoreError, Result};
 
 /// JSON-RPC contract version. Must match `aiwm_sidecar.PROTOCOL_VERSION`.
@@ -86,6 +86,7 @@ impl SidecarClient {
             cmd.env(k, v);
         }
 
+        lead_own_group(&mut cmd);
         let mut child = cmd
             .spawn()
             .map_err(|e| sidecar_err(format!("spawn {}: {e}", spec.program.display())))?;
@@ -206,24 +207,51 @@ async fn raw_call(io: &mut Io, id: u64, method: &str, params: Value) -> Result<V
     }
 }
 
-/// The dev sidecar's launch spec (`uv run` against `<repo>/sidecar`), without
+/// The sidecar's launch spec (`uv run` against its project folder), without
 /// spawning it — [`TtsAdapter`](crate::runtime::tts::TtsAdapter) holds onto
 /// this and spawns lazily on first real use, same as [`SidecarClient::for_dev`].
+///
+/// The folder is `<repo>/sidecar`. An installed copy (the Docker image) names
+/// it in `AIWM_SIDECAR_DIR`, and in `AIWM_SIDECAR_VENV` a writable place for
+/// the Python environment, which `uv` fills on first use.
 pub fn dev_spec() -> Result<SidecarSpec> {
-    let sidecar_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("sidecar");
     let uv = resolve_uv().ok_or_else(|| sidecar_err("`uv` was not found on PATH"))?;
-    Ok(SidecarSpec {
+    let from_env = |key: &str| std::env::var_os(key).filter(|v| !v.is_empty());
+    Ok(launch_spec(
+        uv,
+        from_env("AIWM_SIDECAR_DIR").map(PathBuf::from),
+        from_env("AIWM_SIDECAR_VENV").map(PathBuf::from),
+    ))
+}
+
+fn launch_spec(uv: PathBuf, installed: Option<PathBuf>, venv: Option<PathBuf>) -> SidecarSpec {
+    let mut args = vec!["run".to_string()];
+    if installed.is_some() {
+        // Exactly the locked packages, without the test tools.
+        args.extend(["--frozen".to_string(), "--no-dev".to_string()]);
+    }
+    let dir = installed.unwrap_or_else(|| {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("sidecar")
+    });
+    args.extend([
+        "--directory".to_string(),
+        dir.to_string_lossy().into_owned(),
+        "aiwm-sidecar".to_string(),
+    ]);
+    let mut env = vec![("PYTHONUNBUFFERED".to_string(), "1".to_string())];
+    if let Some(venv) = venv {
+        env.push((
+            "UV_PROJECT_ENVIRONMENT".to_string(),
+            venv.to_string_lossy().into_owned(),
+        ));
+    }
+    SidecarSpec {
         program: uv,
-        args: vec![
-            "run".into(),
-            "--directory".into(),
-            sidecar_dir.to_string_lossy().into_owned(),
-            "aiwm-sidecar".into(),
-        ],
-        env: vec![("PYTHONUNBUFFERED".into(), "1".into())],
-    })
+        args,
+        env,
+    }
 }
 
 /// Locate the `uv` executable: PATH, then the common install locations.
@@ -287,6 +315,29 @@ mod tests {
                 }
             }
         };
+    }
+
+    #[test]
+    fn an_installed_sidecar_runs_locked_from_its_own_folder() {
+        let spec = launch_spec("uv".into(), Some("/opt/s".into()), Some("/data/v".into()));
+        assert_eq!(
+            spec.args,
+            [
+                "run",
+                "--frozen",
+                "--no-dev",
+                "--directory",
+                "/opt/s",
+                "aiwm-sidecar"
+            ]
+        );
+        assert!(spec
+            .env
+            .contains(&("UV_PROJECT_ENVIRONMENT".into(), "/data/v".into())));
+
+        let dev = launch_spec("uv".into(), None, None);
+        assert_eq!(dev.args[..2], ["run", "--directory"]);
+        assert_eq!(dev.env.len(), 1);
     }
 
     #[tokio::test]

@@ -365,10 +365,10 @@ mod tests {
 
     #[test]
     fn resolve_defaults_next_to_the_running_exe() {
-        let p = AppPaths::resolve(None, Some(PathBuf::from("E:\\AI")), None).unwrap();
-        assert_eq!(p.root(), Path::new("E:\\AI\\data"));
-        assert_eq!(p.runtimes_dir(), Path::new("E:\\AI\\data\\runtimes"));
-        assert_eq!(p.outputs_dir(), Path::new("E:\\AI\\data\\outputs"));
+        let p = AppPaths::resolve(None, Some(PathBuf::from("E:/AI")), None).unwrap();
+        assert_eq!(p.root(), Path::new("E:/AI/data"));
+        assert_eq!(p.runtimes_dir(), Path::new("E:/AI/data/runtimes"));
+        assert_eq!(p.outputs_dir(), Path::new("E:/AI/data/outputs"));
     }
 
     #[test]
@@ -376,34 +376,34 @@ mod tests {
         let p = AppPaths::resolve(
             None,
             None,
-            Some(PathBuf::from("C:\\Users\\x\\AppData\\Roaming")),
+            Some(PathBuf::from("C:/Users/x/AppData/Roaming")),
         )
         .unwrap();
-        assert!(p.root().starts_with("C:\\Users\\x\\AppData\\Roaming"));
+        assert!(p.root().starts_with("C:/Users/x/AppData/Roaming"));
         assert!(p.root().ends_with(APP_DIR_NAME));
     }
 
     #[test]
     fn resolve_prefers_env_override_over_the_exe_root() {
         let p = AppPaths::resolve(
-            Some("D:\\portable\\aiwm".into()),
-            Some(PathBuf::from("E:\\ignored")),
-            Some(PathBuf::from("C:\\ignored")),
+            Some("D:/portable/aiwm".into()),
+            Some(PathBuf::from("E:/ignored")),
+            Some(PathBuf::from("C:/ignored")),
         )
         .unwrap();
-        assert_eq!(p.root(), Path::new("D:\\portable\\aiwm"));
-        assert_eq!(p.runtimes_dir(), Path::new("D:\\portable\\aiwm\\runtimes"));
+        assert_eq!(p.root(), Path::new("D:/portable/aiwm"));
+        assert_eq!(p.runtimes_dir(), Path::new("D:/portable/aiwm/runtimes"));
     }
 
     #[test]
     fn resolve_ignores_empty_override() {
         let p = AppPaths::resolve(
             Some(String::new().into()),
-            Some(PathBuf::from("E:\\AI")),
+            Some(PathBuf::from("E:/AI")),
             None,
         )
         .unwrap();
-        assert_eq!(p.root(), Path::new("E:\\AI\\data"));
+        assert_eq!(p.root(), Path::new("E:/AI/data"));
     }
 
     #[test]

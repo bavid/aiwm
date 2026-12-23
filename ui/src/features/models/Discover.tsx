@@ -1,7 +1,13 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { HelpHint } from "../../components/HelpHint";
 import { Lightbox } from "../../components/Lightbox";
-import { useCivitaiSearch, useCivitaiStatus, useModels, useRegistrySearch } from "../../lib/hooks";
+import {
+  useAdultAllowed,
+  useCivitaiSearch,
+  useCivitaiStatus,
+  useModels,
+  useRegistrySearch,
+} from "../../lib/hooks";
 import {
   cancelJob,
   civitaiModel,
@@ -291,6 +297,7 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
  *  completion, so no live-as-you-type), fit-filtered and spam-dropped,
  *  ranked and explained by whichever chat/coding model you pick. */
 function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) => void }) {
+  const isAdultAllowed = useAdultAllowed();
   const { data: models } = useModels();
   const reasonerModels = (models ?? []).filter(
     (m) => m.roles.includes("chat") || m.roles.includes("coding"),
@@ -382,7 +389,11 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
           aria-label="What are you looking for"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="e.g. realistic uncensored nsfw, or best local coding model"
+          placeholder={
+            isAdultAllowed
+              ? "e.g. realistic uncensored nsfw, or best local coding model"
+              : "e.g. realistic product photos, or best local coding model"
+          }
           spellCheck
         />
         <select
@@ -497,6 +508,8 @@ function civitaiModelType(hint: string | null, format: RemoteModel["format"]): M
   }
 }
 
+const NSFW_STORAGE_KEY = "aiwm.discover.nsfw";
+
 /** The Civitai side of Discover: its own filters (a type toggle instead of
  *  "GGUF only", an explicit NSFW opt-in instead of nothing) against its own
  *  search endpoint. No "ask my local model" mode — that ranking job only
@@ -505,10 +518,18 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<string[]>(["Checkpoint", "LORA"]);
   const [sort, setSort] = useState<NonNullable<CivitaiSearchParams["sort"]>>("downloads");
-  // Off by default -- Civitai is an open, anonymous-upload platform where
-  // NSFW content is common and explicitly tagged, unlike Hugging Face. The
-  // user must tick this themselves to see it.
-  const [nsfw, setNsfw] = useState(false);
+  // Civitai is an open, anonymous-upload platform where NSFW content is common
+  // and explicitly tagged, unlike Hugging Face. Off until the user ticks it;
+  // the choice is remembered.
+  const isAdultAllowed = useAdultAllowed();
+  const [isNsfwTicked, setIsNsfwTicked] = useState(
+    () => localStorage.getItem(NSFW_STORAGE_KEY) === "1",
+  );
+  const nsfw = isAdultAllowed && isNsfwTicked;
+  const tickNsfw = (isTicked: boolean) => {
+    localStorage.setItem(NSFW_STORAGE_KEY, isTicked ? "1" : "0");
+    setIsNsfwTicked(isTicked);
+  };
   const nsfwId = useId();
 
   // Which front door this app is on (Settings → Network & API). The model
@@ -582,16 +603,20 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
             </option>
           ))}
         </select>
-        <span className="chip">
-          <input
-            id={nsfwId}
-            type="checkbox"
-            checked={nsfw}
-            onChange={(e) => setNsfw(e.target.checked)}
-          />
-          <label htmlFor={nsfwId}>Show NSFW</label>
-        </span>
-        <HelpHint area="models" setting="nsfw" describes={nsfwId} />
+        {isAdultAllowed && (
+          <>
+            <span className="chip">
+              <input
+                id={nsfwId}
+                type="checkbox"
+                checked={nsfw}
+                onChange={(e) => tickNsfw(e.target.checked)}
+              />
+              <label htmlFor={nsfwId}>Show NSFW</label>
+            </span>
+            <HelpHint area="models" setting="nsfw" describes={nsfwId} />
+          </>
+        )}
       </div>
 
       {linkedId ? (
@@ -613,8 +638,9 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
           )}
           {result && result.data.length === 0 && !loading && types.length > 0 && (
             <p className="muted">
-              No models match — try a broader term, turn on “Show NSFW”, or paste the model’s
-              link from Civitai. Search matches names and shows the first 20 hits, so a model
+              No models match — try a broader term
+              {isAdultAllowed ? ", turn on “Show NSFW”," : ""} or paste the model’s link from
+              Civitai. Search matches names and shows the first 20 hits, so a model
               can sit just outside them.
             </p>
           )}

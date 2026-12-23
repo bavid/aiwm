@@ -1614,7 +1614,7 @@ function devEvents(): AnyRecord[] {
 }
 
 const ABOUT: AnyRecord = {
-  core_version: "0.0.1-dev", data_dir: "E:\\AI\\data", store_path: "E:\\AI\\models",
+  edition: "nsfw", core_version: "0.0.1-dev", data_dir: "E:\\AI\\data", store_path: "E:\\AI\\models",
   outputs_dir: "E:\\AI\\data\\outputs", outputs_bytes: 4_812_300_000,
   runtimes_dir: "E:\\AI\\data\\runtimes", cache_dir: "E:\\AI\\data\\cache",
   datasets_dir: "E:\\AI\\data\\outputs\\datasets", training_dir: "E:\\AI\\data\\training",

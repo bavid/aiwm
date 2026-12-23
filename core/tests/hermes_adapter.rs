@@ -4,7 +4,6 @@
 //! call, an approval request; after the approval, the tool result, a closing
 //! delta and `run.completed`. Windows only (matches the other runtime tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

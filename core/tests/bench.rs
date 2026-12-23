@@ -2,9 +2,7 @@
 //! scheduler loads the (fake) llama server, [`aiwm_core::bench`] runs the prompt
 //! a few times, a `benchmarks` row lands, the job reaches `Completed`.
 //!
-//! Windows only (matches the other runtime integration tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

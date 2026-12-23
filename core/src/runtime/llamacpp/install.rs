@@ -1,21 +1,24 @@
 //! Downloading and installing the pinned `llama.cpp` CUDA build.
 //!
-//! One curated version (ADR-002, ADR-014). The two release archives are verified
+//! One curated version (ADR-002, ADR-014). The release archives are verified
 //! against the SHA-256 digests GitHub publishes for them, then extracted side by
-//! side into `<runtimes_dir>/llamacpp/<PINNED_BUILD>/` so `llama-server.exe`
-//! finds its CUDA runtime DLLs next to it.
+//! side into `<runtimes_dir>/llamacpp/<PINNED_BUILD>/` so the server
+//! finds its libraries next to it.
 
 use std::path::{Path, PathBuf};
 
 use super::{llama_err, RUNTIME_ID};
-use crate::runtime::download::{download_verified, extract_zip, Archive};
+use crate::runtime::download::{download_verified, extract, Archive};
 use crate::{CoreError, Result};
 
-/// Pinned llama.cpp release tag. Bump this together with the two digests below;
+/// Pinned llama.cpp release tag. Bump this together with the digests below;
 /// they come from the GitHub Releases API (`assets[].digest`).
-pub const PINNED_BUILD: &str = "b10855";
+///
+/// Linux is pinned to a newer one: upstream had no CUDA build for it before.
+pub const PINNED_BUILD: &str = if cfg!(windows) { "b10855" } else { "b13638" };
 const RELEASE_BASE: &str = "https://github.com/ggml-org/llama.cpp/releases/download";
 
+#[cfg(windows)]
 const PINNED_ARCHIVES: [Archive<'static>; 2] = [
     Archive {
         name: "llama-b10855-bin-win-cuda-12.4-x64.zip",
@@ -29,8 +32,30 @@ const PINNED_ARCHIVES: [Archive<'static>; 2] = [
     },
 ];
 
-/// Total bytes the two archives weigh — surfaced in the UI ("~645 MB").
-pub const TOTAL_DOWNLOAD_BYTES: u64 = PINNED_ARCHIVES[0].size + PINNED_ARCHIVES[1].size;
+#[cfg(not(windows))]
+const PINNED_ARCHIVES: [Archive<'static>; 2] = [
+    Archive {
+        name: "llama-b13638-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        sha256: "731fc12e9d2a0ec4e093776199873b2fab71f63f67a8da2c449eb01be0be9d3f",
+        size: 255_050_836,
+    },
+    Archive {
+        name: "cudart-llama-b13638-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        sha256: "c0866f334021f2a8c39e9bccd79946ca3657b97d5f3c712b0da4f54efd58b751",
+        size: 594_373_753,
+    },
+];
+
+/// Total bytes the archives weigh — surfaced in the UI.
+pub const TOTAL_DOWNLOAD_BYTES: u64 = {
+    let mut sum = 0;
+    let mut i = 0;
+    while i < PINNED_ARCHIVES.len() {
+        sum += PINNED_ARCHIVES[i].size;
+        i += 1;
+    }
+    sum
+};
 
 const SERVER_EXE: &str = if cfg!(windows) {
     "llama-server.exe"
@@ -138,7 +163,7 @@ where
         })
         .await?;
         on_progress(InstallPhase::Extracting, done_before + archive.size, total);
-        extract_zip(&zip_path, &target).await?;
+        extract(&zip_path, &target).await?;
         let _ = tokio::fs::remove_file(&zip_path).await;
         done_before += archive.size;
     }
@@ -215,7 +240,7 @@ mod tests {
 
         use sha2::{Digest, Sha256};
 
-        let bin_zip = make_zip(&[("llama-server.exe", b"MZ real-ish"), ("ggml.dll", b"g")]);
+        let bin_zip = make_zip(&[(SERVER_EXE, b"MZ real-ish"), ("ggml.dll", b"g")]);
         let cudart_zip = make_zip(&[("cudart64_12.dll", b"cuda")]);
         let digest = |b: &[u8]| hex(&Sha256::digest(b));
 

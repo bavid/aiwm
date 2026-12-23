@@ -3,9 +3,7 @@
 //! GPU by itself (evict the resident one, load the new one), no human in the
 //! loop. Uses the real `JobEngine` + `LlamaCppAdapter` against the fake server.
 //!
-//! Windows only (matches the other runtime integration tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

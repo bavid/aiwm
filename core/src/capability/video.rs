@@ -539,11 +539,11 @@ mod tests {
                 .unwrap();
         assert_eq!(blank.init_image, None);
 
-        let mut params = serde_json::json!({ "prompt": "x", "init_image": "  C:\\shots\\a.png  " });
+        let mut params = serde_json::json!({ "prompt": "x", "init_image": "  C:/shots/a.png  " });
         let r = VideoRequest::from_params(&params).unwrap();
-        assert_eq!(r.init_image.as_deref(), Some("C:\\shots\\a.png"));
+        assert_eq!(r.init_image.as_deref(), Some("C:/shots/a.png"));
         r.apply_to(&mut params);
-        assert_eq!(params["init_image"], "C:\\shots\\a.png");
+        assert_eq!(params["init_image"], "C:/shots/a.png");
     }
 
     // `checked_image_file` / `resolve_staged_image` now live in
@@ -583,7 +583,7 @@ mod tests {
                     .insert(NewModel {
                         name: name.clone(),
                         format: "safetensors".into(),
-                        file_path: format!("E:\\AI\\models\\image\\text_encoders\\{name}"),
+                        file_path: format!("E:/AI/models/image/text_encoders/{name}"),
                         size_bytes: 1,
                         source: "manual".into(),
                         roles: vec!["text_encoder".into()],
@@ -619,7 +619,7 @@ mod tests {
                     .insert(NewModel {
                         name: name.clone(),
                         format: "safetensors".into(),
-                        file_path: format!("E:\\AI\\models\\video\\x\\{name}"),
+                        file_path: format!("E:/AI/models/video/x/{name}"),
                         size_bytes: 1,
                         source: "manual".into(),
                         roles: vec![role],

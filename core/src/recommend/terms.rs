@@ -5,6 +5,7 @@
 //! 2026-12-23). Filler words go, and [`super::run`] searches the remaining
 //! words together and one by one.
 
+use crate::edition::{is_adult, names_adult};
 use crate::registry::RemoteModel;
 
 /// Words searched one by one at most — each costs two requests.
@@ -138,21 +139,10 @@ pub(crate) fn matches(words: &[String], m: &RemoteModel) -> usize {
         .count()
 }
 
-/// Words that mark sexual content, in a repo's name and tags or in the wish.
-const ADULT: &[&str] = &["nsfw", "porn", "hentai", "sex", "nude", "xxx", "erotic"];
-
 /// Sexual models only show up for someone who asked for them.
 pub(crate) fn is_unasked_adult(words: &[String], m: &RemoteModel) -> bool {
-    let names_it = |s: &str| {
-        let s = s.to_lowercase();
-        ADULT.iter().any(|a| s.contains(a))
-    };
-    let is_asked = words.iter().any(|w| names_it(w) || w == "uncensored");
-    !is_asked
-        && (names_it(&m.id)
-            || m.tags
-                .iter()
-                .any(|t| t == "not-for-all-audiences" || names_it(t)))
+    let is_asked = words.iter().any(|w| names_adult(w) || w == "uncensored");
+    !is_asked && is_adult(m)
 }
 
 #[cfg(test)]

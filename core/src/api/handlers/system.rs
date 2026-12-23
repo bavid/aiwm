@@ -13,6 +13,7 @@ use std::path::PathBuf;
 pub fn about(app: &App) -> AboutDto {
     let outputs_dir = app.paths.outputs_dir();
     AboutDto {
+        edition: crate::Edition::BUILT,
         core_version: crate::CORE_VERSION.to_string(),
         data_dir: app.paths.root().display().to_string(),
         store_path: app.config.store_path.display().to_string(),

@@ -10,6 +10,10 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+# The Business edition: no adult models, no civitai.red (src/edition.rs).
+business = []
+
 [dependencies]
 tokio.workspace = true
 serde.workspace = true
@@ -34,6 +38,9 @@ sha2.workspace = true
 base64.workspace = true
 reqwest.workspace = true
 zip.workspace = true
+# Linux releases (uv, llama.cpp, Colibri) ship as `.tar.gz`.
+tar = { version = "0.4", default-features = false }
+flate2 = "1"
 # ComfyUI's own `/ws` progress stream (`runtime::comfyui` -> `progress`), plus
 # the loopback `/ws` telemetry + job-progress routes' tests below.
 tokio-tungstenite = "0.30"
@@ -46,6 +53,12 @@ walkdir = "2.5.0"
 win32job = "2"
 junction.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+# Ending a whole process group — what a Job Object does on Windows.
+rustix = { version = "1", features = ["process"] }
+
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true
+# `oneshot` requests against a router, without a socket.
+tower = { version = "0.5", features = ["util"] }

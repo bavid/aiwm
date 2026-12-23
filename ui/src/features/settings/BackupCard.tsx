@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { HelpHint } from "../../components/HelpHint";
 import { exportBackup, importBackup, type ImportSummary } from "../../lib/ipc";
+import { browseForFile, openFolder } from "../../lib/browse";
 import { humanize } from "../../lib/errors";
+import { isInBrowser } from "../../lib/transport";
 
 const errText = (e: unknown) => (humanize(e));
 
@@ -49,6 +50,11 @@ export function BackupCard() {
     }
   };
 
+  const pickArchive = async () => {
+    setSummary(null);
+    setRestoreErr(await browseForFile({ name: "Backup", extensions: ["zip"] }, setPath));
+  };
+
   return (
     <section className="card set-group">
       <header className="card__head">
@@ -77,13 +83,15 @@ export function BackupCard() {
         {exported && (
           <span className="backup-path">
             <code>{exported}</code>
-            <button
-              type="button"
-              className="set-reveal"
-              onClick={() => revealItemInDir(exported).catch(() => {})}
-            >
-              reveal
-            </button>
+            {!isInBrowser() && (
+              <button
+                type="button"
+                className="set-reveal"
+                onClick={() => void openFolder(exported).then(setExportErr)}
+              >
+                reveal
+              </button>
+            )}
           </span>
         )}
       </div>
@@ -110,6 +118,9 @@ export function BackupCard() {
         />
       </div>
       <div className="backup-row">
+        <button type="button" className="btn" onClick={() => void pickArchive()}>
+          Choose file…
+        </button>
         <button
           type="button"
           className="btn btn--primary"

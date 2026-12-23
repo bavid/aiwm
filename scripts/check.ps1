@@ -22,6 +22,7 @@ if (Has 'cargo') {
     Step 'cargo fmt'    { cargo fmt --all -- --check }
     Step 'cargo clippy' { cargo clippy --workspace --all-targets -- -D warnings }
     Step 'cargo test'   { cargo test --workspace }
+    Step 'cargo test (Business)' { cargo test -p aiwm-core --features business --lib -- edition registry config }
 } else { Write-Host 'skip: cargo not installed' -ForegroundColor Yellow }
 
 if ((Test-Path "$root/ui/package.json") -and (Has 'pnpm')) {

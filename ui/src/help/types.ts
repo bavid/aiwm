@@ -70,6 +70,8 @@ export interface HelpSetting {
   benefit: string;
   pitfalls?: string;
   measured?: string;
+  /** Only there in the NSFW edition. */
+  isAdultOnly?: boolean;
 }
 
 export interface HelpTopic {

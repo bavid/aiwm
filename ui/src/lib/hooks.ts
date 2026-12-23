@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
+import { subscribeTelemetry } from "./transport";
 import {
   about,
   activePersona,
@@ -118,10 +118,7 @@ export function useTelemetry() {
     // One event a second: a hidden view must not re-render for each of them.
     if (!isActive) return;
     getTelemetry().then(setTelemetry).catch((e) => setError(humanize(e)));
-    const unlisten = listen<SystemTelemetry>("telemetry", (e) => setTelemetry(e.payload));
-    return () => {
-      unlisten.then((f) => f());
-    };
+    return subscribeTelemetry<SystemTelemetry>(setTelemetry);
   }, [isActive]);
 
   return { telemetry, error };
@@ -175,6 +172,12 @@ export function useAbout() {
     about().then(setInfo).catch(() => setInfo(null));
   }, []);
   return info;
+}
+
+/** Whether to offer anything about adult models. `false` until the core has
+ *  answered: the Business edition must not show it even for a moment. */
+export function useAdultAllowed() {
+  return useAbout()?.edition === "nsfw";
 }
 
 /** The curated image/video catalogue, fit-checked against the VRAM budget.

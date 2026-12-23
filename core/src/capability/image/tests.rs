@@ -82,7 +82,7 @@ async fn resolve_flux_companions_needs_all_three() {
                 .insert(NewModel {
                     name: name.clone(),
                     format: "safetensors".into(),
-                    file_path: format!("E:\\AI\\models\\image\\x\\{name}"),
+                    file_path: format!("E:/AI/models/image/x/{name}"),
                     size_bytes: 1_000,
                     source: "manual".into(),
                     roles: vec![role],
@@ -136,7 +136,7 @@ async fn resolve_flux2_klein_companions_needs_both_and_ignores_flux1s() {
                 .insert(NewModel {
                     name: name.clone(),
                     format: "safetensors".into(),
-                    file_path: format!("E:\\AI\\models\\image\\x\\{name}"),
+                    file_path: format!("E:/AI/models/image/x/{name}"),
                     size_bytes: 1_000,
                     source: "manual".into(),
                     roles: vec![role],
@@ -183,7 +183,7 @@ async fn resolve_flux2_klein_edit_companions_needs_its_own_vae_not_the_generatio
                 .insert(NewModel {
                     name: name.clone(),
                     format: "safetensors".into(),
-                    file_path: format!("E:\\AI\\models\\image\\x\\{name}"),
+                    file_path: format!("E:/AI/models/image/x/{name}"),
                     size_bytes: 1_000,
                     source: "manual".into(),
                     roles: vec![role],
@@ -215,11 +215,11 @@ fn source_image_round_trips_and_marks_the_request_as_an_edit() {
     let none = ImageRequest::from_params(&serde_json::json!({ "prompt": "x" })).unwrap();
     assert_eq!(none.source_image, None);
 
-    let mut params = serde_json::json!({ "prompt": "  make the hair blonde  ", "source_image": "  C:\\shots\\a.png  " });
+    let mut params = serde_json::json!({ "prompt": "  make the hair blonde  ", "source_image": "  C:/shots/a.png  " });
     let r = ImageRequest::from_params(&params).unwrap();
-    assert_eq!(r.source_image.as_deref(), Some("C:\\shots\\a.png"));
+    assert_eq!(r.source_image.as_deref(), Some("C:/shots/a.png"));
     r.apply_to(&mut params);
-    assert_eq!(params["source_image"], "C:\\shots\\a.png");
+    assert_eq!(params["source_image"], "C:/shots/a.png");
 }
 
 #[tokio::test]
@@ -233,7 +233,7 @@ async fn run_edit_refuses_a_non_flux2_model() {
         .insert(NewModel {
             name: "SDXL Base 1.0".into(),
             format: "safetensors".into(),
-            file_path: "E:\\AI\\models\\image\\sdxl.safetensors".into(),
+            file_path: "E:/AI/models/image/sdxl.safetensors".into(),
             size_bytes: 1_000,
             source: "manual".into(),
             family: Some("sdxl".into()),
@@ -254,7 +254,7 @@ async fn run_edit_refuses_a_non_flux2_model() {
     ));
     let req = ImageRequest::from_params(&serde_json::json!({
         "prompt": "make the hair blonde",
-        "source_image": "C:\\nope.png"
+        "source_image": "C:/nope.png"
     }))
     .unwrap();
 
@@ -303,7 +303,7 @@ async fn resolve_ipadapter_companions_needs_both_files() {
         .insert(NewModel {
             name: "CLIP-ViT-H-14".into(),
             format: "safetensors".into(),
-            file_path: "E:\\AI\\models\\image\\clip_vision\\clip-h.safetensors".into(),
+            file_path: "E:/AI/models/image/clip_vision/clip-h.safetensors".into(),
             size_bytes: 1_000,
             source: "manual".into(),
             roles: vec!["clip_vision".into()],
@@ -318,7 +318,7 @@ async fn resolve_ipadapter_companions_needs_both_files() {
         .insert(NewModel {
             name: "IPAdapter Plus SDXL".into(),
             format: "safetensors".into(),
-            file_path: "E:\\AI\\models\\image\\ipadapter\\ip-plus-sdxl.safetensors".into(),
+            file_path: "E:/AI/models/image/ipadapter/ip-plus-sdxl.safetensors".into(),
             size_bytes: 1_000,
             source: "manual".into(),
             roles: vec!["ip_adapter".into()],
@@ -342,7 +342,7 @@ async fn run_reference_refuses_plain_flux1() {
         .insert(NewModel {
             name: "Flux1-dev Q8".into(),
             format: "gguf".into(),
-            file_path: "E:\\AI\\models\\image\\diffusion_models\\flux1-dev-Q8_0.gguf".into(),
+            file_path: "E:/AI/models/image/diffusion_models/flux1-dev-Q8_0.gguf".into(),
             size_bytes: 1_000,
             source: "manual".into(),
             family: Some("flux".into()),
@@ -396,7 +396,7 @@ async fn run_reference_refuses_sd15_before_staging_anything() {
         .insert(NewModel {
             name: "Stable Diffusion 1.5".into(),
             format: "safetensors".into(),
-            file_path: "E:\\AI\\models\\image\\checkpoints\\v1-5-pruned-emaonly.safetensors".into(),
+            file_path: "E:/AI/models/image/checkpoints/v1-5-pruned-emaonly.safetensors".into(),
             size_bytes: 1_000,
             source: "manual".into(),
             family: Some("sd15".into()),
@@ -657,7 +657,7 @@ async fn add_companion(db: &Database, name: &str, role: &str) {
         .insert(crate::db::NewModel {
             name: name.to_string(),
             format: "safetensors".into(),
-            file_path: format!("E:\\AI\\models\\image\\x\\{name}"),
+            file_path: format!("E:/AI/models/image/x/{name}"),
             size_bytes: 1_000,
             source: "manual".into(),
             roles: vec![role.to_string()],

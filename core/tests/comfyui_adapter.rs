@@ -4,7 +4,6 @@
 //! Windows only — the production target and where process supervision (Job
 //! Objects) actually matters; `cargo test` elsewhere skips this file.
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

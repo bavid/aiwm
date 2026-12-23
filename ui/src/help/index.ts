@@ -74,6 +74,10 @@ export function findSetting(
 export const topicDomId = (topic: HelpTopic) => `help-${topic.area}-${topic.id}`;
 export const settingDomId = (area: HelpArea, key: string) => `help-${area}-setting-${key}`;
 
+/** The settings this edition has: the Business edition leaves some out. */
+export const visibleSettings = (topic: HelpTopic, isAdultAllowed: boolean) =>
+  (topic.settings ?? []).filter((s) => isAdultAllowed || !s.isAdultOnly);
+
 /** One topic's share of a search result: whether the topic's own text
  *  matched, and which of its settings did. */
 export interface HelpSearchHit {
@@ -95,14 +99,18 @@ const topicText = (t: HelpTopic) =>
 /** Case-insensitive substring search over titles, summaries, body text and
  *  every setting field. Returns the topics that matched (themselves or via a
  *  setting), in Help-tab order; `count` is topics + settings matched. */
-export function searchHelp(query: string): { hits: HelpSearchHit[]; count: number } {
+export function searchHelp(
+  query: string,
+  isAdultAllowed: boolean,
+): { hits: HelpSearchHit[]; count: number } {
   const q = query.trim().toLowerCase();
   if (!q) return { hits: [], count: 0 };
   const hits: HelpSearchHit[] = [];
   let count = 0;
   for (const topic of HELP_TOPICS) {
     const topicMatched = topicText(topic).toLowerCase().includes(q);
-    const settings = (topic.settings ?? []).filter((s) => settingText(s).toLowerCase().includes(q));
+    const settings = visibleSettings(topic, isAdultAllowed).filter((s) =>
+      settingText(s).toLowerCase().includes(q));
     if (!topicMatched && settings.length === 0) continue;
     hits.push({ topic, topicMatched, settings });
     count += (topicMatched ? 1 : 0) + settings.length;

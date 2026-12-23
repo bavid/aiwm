@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
 import { HelpHint } from "../../components/HelpHint";
+import { browseForFile } from "../../lib/browse";
 import { humanize } from "../../lib/errors";
 import { useDocuments } from "../../lib/hooks";
 import { attachDocument, deleteDocument } from "../../lib/ipc";
@@ -19,16 +19,9 @@ export function DocumentsBar({ sessionId }: { sessionId: string | null }) {
 
   const attach = async () => {
     setError(null);
-    let picked: string | null;
-    try {
-      const result = await open({
-        multiple: false,
-        filters: [{ name: "Text documents", extensions: ["txt", "md"] }],
-      });
-      picked = typeof result === "string" ? result : null;
-    } catch {
-      return; // Not running inside Tauri (e.g. the browser dev preview) -- no-op.
-    }
+    let picked: string | null = null;
+    const kind = { name: "Text documents", extensions: ["txt", "md"] };
+    setError(await browseForFile(kind, (path) => (picked = path)));
     if (!picked) return;
 
     setBusy(true);

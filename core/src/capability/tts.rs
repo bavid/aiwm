@@ -423,7 +423,7 @@ mod tests {
         crate::db::VoiceIdentity {
             id: id.to_string(),
             name: "Old Man Gareth".to_string(),
-            reference_audio_path: "E:\\AI\\data\\voice-identities\\x\\ref.wav".to_string(),
+            reference_audio_path: "E:/AI/data/voice-identities/x/ref.wav".to_string(),
             reference_transcript: "a scratchy, smokey voice".to_string(),
             created_at: "2026-01-01T00:00:00Z".to_string(),
         }
@@ -450,7 +450,7 @@ mod tests {
         );
         assert_eq!(
             body["reference_audio_path"],
-            "E:\\AI\\data\\voice-identities\\x\\ref.wav"
+            "E:/AI/data/voice-identities/x/ref.wav"
         );
         assert_eq!(body["reference_transcript"], "a scratchy, smokey voice");
     }
@@ -493,14 +493,14 @@ mod tests {
         insert_dia_files(
             &db,
             "dia_engine",
-            "E:\\AI\\models\\voice\\dia-engine",
+            "E:/AI/models/voice/dia-engine",
             dia_engine_file_count(),
         )
         .await;
         insert_dia_files(
             &db,
             "dia_codec",
-            "E:\\AI\\models\\voice\\dia-codec",
+            "E:/AI/models/voice/dia-codec",
             dia_codec_file_count(),
         )
         .await;
@@ -546,7 +546,7 @@ mod tests {
             .insert(NewModel {
                 name: "kokoro-v1.0.int8".into(),
                 format: "onnx".into(),
-                file_path: "E:\\AI\\models\\voice\\kokoro-v1.0.int8.onnx".into(),
+                file_path: "E:/AI/models/voice/kokoro-v1.0.int8.onnx".into(),
                 size_bytes: 114_119_327,
                 source: "manual".into(),
                 roles: vec!["voice_model".into()],
@@ -572,7 +572,7 @@ mod tests {
             .insert(NewModel {
                 name: "kokoro-v1.0.int8".into(),
                 format: "onnx".into(),
-                file_path: "E:\\AI\\models\\voice\\kokoro-v1.0.int8.onnx".into(),
+                file_path: "E:/AI/models/voice/kokoro-v1.0.int8.onnx".into(),
                 size_bytes: 114_119_327,
                 source: "manual".into(),
                 roles: vec!["voice_model".into()],
@@ -584,7 +584,7 @@ mod tests {
             .insert(NewModel {
                 name: "kokoro-v1.0.fp32".into(),
                 format: "onnx".into(),
-                file_path: "E:\\AI\\models\\voice\\kokoro-v1.0.onnx".into(),
+                file_path: "E:/AI/models/voice/kokoro-v1.0.onnx".into(),
                 size_bytes: 325_505_369,
                 source: "manual".into(),
                 roles: vec!["voice_model".into()],
@@ -596,7 +596,7 @@ mod tests {
             .insert(NewModel {
                 name: "voices-v1.0".into(),
                 format: "bin".into(),
-                file_path: "E:\\AI\\models\\voice\\voices-v1.0.bin".into(),
+                file_path: "E:/AI/models/voice/voices-v1.0.bin".into(),
                 size_bytes: 28_214_398,
                 source: "manual".into(),
                 roles: vec!["voice_data".into()],
@@ -625,7 +625,7 @@ mod tests {
                 .insert(NewModel {
                     name: format!("{role}-file-{i}"),
                     format: "json".into(),
-                    file_path: format!("{dir}\\file-{i}.json"),
+                    file_path: format!("{dir}/file-{i}.json"),
                     size_bytes: 100,
                     source: "manual".into(),
                     roles: vec![role.into()],
@@ -657,7 +657,7 @@ mod tests {
     #[tokio::test]
     async fn run_dia_reports_a_clear_error_when_the_engine_directory_is_incomplete() {
         let db = Database::connect_in_memory().await.unwrap();
-        insert_dia_files(&db, "dia_engine", "E:\\AI\\models\\voice\\dia-engine", 1).await;
+        insert_dia_files(&db, "dia_engine", "E:/AI/models/voice/dia-engine", 1).await;
         let tts = TtsAdapter::new();
         let req = TtsRequest::from_params(&json!({ "text": "hello", "engine": "dia" })).unwrap();
 
@@ -678,7 +678,7 @@ mod tests {
         insert_dia_files(
             &db,
             "dia_engine",
-            "E:\\AI\\models\\voice\\dia-engine",
+            "E:/AI/models/voice/dia-engine",
             dia_engine_file_count(),
         )
         .await;
@@ -697,14 +697,14 @@ mod tests {
         insert_dia_files(
             &db,
             "dia_engine",
-            "E:\\AI\\models\\voice\\dia-engine",
+            "E:/AI/models/voice/dia-engine",
             dia_engine_file_count(),
         )
         .await;
         insert_dia_files(
             &db,
             "dia_codec",
-            "E:\\AI\\models\\voice\\dia-codec",
+            "E:/AI/models/voice/dia-codec",
             dia_codec_file_count(),
         )
         .await;

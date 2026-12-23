@@ -17,11 +17,14 @@ import {
   unloadModel,
   type RuntimeStatus,
   type ToolUpdateStatus,
+  type Edition,
   type ToolVersionCheck,
 } from "../../lib/ipc";
 import { getTheme } from "../../lib/theme";
 import { humanize } from "../../lib/errors";
 import "./diagnostics.css";
+
+const EDITION_LABEL: Record<Edition, string> = { business: "Business", nsfw: "NSFW" };
 
 export function Diagnostics() {
   const { data: runtimes, refetch: refetchRuntimes } = useRuntimes();
@@ -43,6 +46,7 @@ export function Diagnostics() {
   const copyEnvironment = () => {
     const lines = [
       `core         ${about?.core_version ?? "?"}`,
+      `edition      ${about?.edition ?? "?"}`,
       `data dir     ${about?.data_dir ?? "?"}`,
       `store        ${about?.store_path ?? "?"}`,
       `outputs      ${about?.outputs_dir ?? "?"}`,
@@ -70,6 +74,8 @@ export function Diagnostics() {
         <dl className="kv numeric">
           <dt>core</dt>
           <dd>{about?.core_version ?? "…"}</dd>
+          <dt>Edition</dt>
+          <dd>{about ? EDITION_LABEL[about.edition] : "…"}</dd>
           <dt>data dir</dt>
           <dd>{about?.data_dir ?? "…"}</dd>
           <dt>store</dt>
@@ -116,7 +122,7 @@ export function Diagnostics() {
         <RuntimeSetup
           detail={detailOf("llamacpp")}
           label="llama.cpp"
-          sizeHint="about 645 MB"
+          sizeHint="650 to 850 MB"
           install={installLlamacpp}
         />
         <RuntimeSetup

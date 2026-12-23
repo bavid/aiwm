@@ -3,7 +3,7 @@
 //! An adapter knows *how* to run one runtime (llama.cpp, ComfyUI, …): where its
 //! binary is, how to health-check it, how to load and unload models. The
 //! [`RuntimeSupervisor`] owns the *lifecycle* mechanics — spawning the child
-//! into a Windows Job Object so it can never outlive the app, and restarting it
+//! into a [`JobObject`] so it does not outlive the app, and restarting it
 //! with backoff if it crashes.
 //!
 //! WP-4 ships the trait, the supervisor and a [`FakeRuntimeAdapter`]. Real
@@ -18,6 +18,8 @@ mod job;
 mod llamacpp;
 mod registry;
 mod supervisor;
+#[cfg(test)]
+pub(crate) mod test_process;
 pub mod training;
 pub mod tts;
 mod version_check;
@@ -32,7 +34,7 @@ pub use comfyui::{
 };
 pub use external::{detect as detect_external_engines, DetectedEngine};
 pub use fake::{FakeConfig, FakeRuntimeAdapter};
-pub use job::JobObject;
+pub use job::{lead_own_group, JobObject};
 pub use llamacpp::{
     GenerationEvent, GenerationOptions, InstallState, LlamaCppAdapter, LlamaServerOptions,
 };

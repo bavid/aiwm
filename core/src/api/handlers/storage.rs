@@ -96,6 +96,9 @@ pub async fn export_backup_to_file(app: &App) -> Result<String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// A backup holds the database, never model files.
+pub const MAX_BACKUP_BYTES: usize = 512 * 1024 * 1024;
+
 /// Validate an export archive and stage it for the next startup.
 pub async fn import_backup(app: &App, zip_bytes: &[u8]) -> Result<crate::backup::ImportSummary> {
     crate::backup::stage_import(&app.paths, zip_bytes, &app.db).await
@@ -106,7 +109,11 @@ pub async fn import_backup_from_file(
     app: &App,
     path: &str,
 ) -> Result<crate::backup::ImportSummary> {
-    let bytes =
-        std::fs::read(path).map_err(|e| CoreError::Config(format!("cannot read {path}: {e}")))?;
+    let unreadable = |e: std::io::Error| CoreError::Config(format!("cannot read {path}: {e}"));
+    let meta = tokio::fs::metadata(path).await.map_err(unreadable)?;
+    if !meta.is_file() || meta.len() > MAX_BACKUP_BYTES as u64 {
+        return Err(CoreError::Config(format!("{path} is not an AIWM backup")));
+    }
+    let bytes = tokio::fs::read(path).await.map_err(unreadable)?;
     import_backup(app, &bytes).await
 }

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
+import { browseForFile } from "../lib/browse";
 import { useVoiceIdentities } from "../lib/hooks";
 import { createVoiceIdentity, deleteVoiceIdentity } from "../lib/ipc";
 import { HelpHint } from "./HelpHint";
@@ -21,10 +21,7 @@ interface VoiceIdentityPickerProps {
  *  across many narration calls -- or falls back to `null` for the caller's
  *  own free-text, seed-only identity. Self-contained fetch/create/delete,
  *  self-contained the way the session sidebar is.
- *
- *  The file picker below is real only inside a Tauri window
- *  (`@tauri-apps/plugin-dialog`); in the browser dev preview it silently
- *  no-ops, same as Video's "Browse…" for a start frame. */
+ */
 export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentityPickerProps) {
   const confirm = useConfirm();
   const { data: identities, refetch } = useVoiceIdentities();
@@ -52,15 +49,8 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
   const cancelCreate = () => setCreating(false);
 
   const browseForAudio = async () => {
-    try {
-      const picked = await open({
-        multiple: false,
-        filters: [{ name: "Audio", extensions: ["wav", "mp3", "flac", "ogg", "m4a"] }],
-      });
-      if (typeof picked === "string") setAudioPath(picked);
-    } catch {
-      // Not running inside Tauri (e.g. the browser dev preview) — no-op.
-    }
+    const kind = { name: "Audio", extensions: ["wav", "mp3", "flac", "ogg", "m4a"] };
+    setError(await browseForFile(kind, setAudioPath));
   };
 
   const canSave = !!name.trim() && !!audioPath.trim() && !!transcript.trim() && !saving;

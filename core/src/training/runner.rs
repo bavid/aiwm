@@ -63,7 +63,11 @@ pub const POLL_INTERVAL: Duration = Duration::from_secs(3);
 /// The image name the detached trainer runs as — checked alongside the PID so
 /// a recycled PID is never mistaken for our process (see
 /// [`crate::training::process`]).
-pub const TRAINER_IMAGE: &str = "python.exe";
+pub const TRAINER_IMAGE: &str = if cfg!(windows) {
+    "python.exe"
+} else {
+    "python"
+};
 
 /// `<work_dir>/train.log` — ai-toolkit's own `-l` target *and* the file our
 /// launcher appends the wrapper's stdout/stderr to.

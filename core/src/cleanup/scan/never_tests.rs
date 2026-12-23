@@ -9,6 +9,7 @@ use super::tests::{
 use super::*;
 use crate::db::{DownloadState, RunState};
 use crate::orchestrator::JobState;
+#[cfg(windows)]
 use std::path::PathBuf;
 
 /// An outputs folder configured inside the model store: its files are

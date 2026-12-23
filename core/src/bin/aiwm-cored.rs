@@ -1,4 +1,4 @@
-//! Headless core daemon. Boots paths + config + logging, starts the loopback
+//! Headless core daemon, and with `AIWM_WEB_DIR` the whole app for a browser. Boots paths + config + logging, starts the loopback
 //! API and the job loop, then idles until a shutdown signal.
 
 use std::process::ExitCode;
@@ -32,13 +32,14 @@ async fn main() -> ExitCode {
 }
 
 async fn run() -> Result<()> {
+    let web = api::WebOptions::from_env()?;
     let (app, _log_guard) = app::bootstrap_process().await?;
 
     // Register signal handlers before announcing readiness so a shutdown request
     // that races startup is never lost.
     let shutdown = shutdown::Signals::install()?;
 
-    let services = api::spawn(app.clone()).await?;
+    let services = api::spawn_web(app.clone(), &web).await?;
 
     println!(
         "aiwm-core {CORE_VERSION} ready\n  data dir: {}\n  store:    {}\n  api:      http://{}\n  {}\nPress Ctrl-C to stop.",

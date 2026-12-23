@@ -39,6 +39,7 @@ pub mod compat;
 pub mod config;
 pub mod db;
 pub mod download;
+pub mod edition;
 pub mod error;
 pub mod launcher;
 pub mod link;
@@ -74,6 +75,7 @@ pub use compat::{estimate as estimate_vram, FitVerdict, ModelDims, VramEstimate}
 pub use config::Config;
 pub use db::{Database, Model, ModelRepo, NewModel};
 pub use download::{DownloadManager, EnqueueRequest};
+pub use edition::Edition;
 pub use error::{CoreError, Result};
 pub use launcher::{LaunchInfo, LaunchRequest, LaunchTool, Launcher, ToolBinaries};
 pub use link::LinkStrategy;

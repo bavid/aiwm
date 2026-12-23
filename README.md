@@ -6,11 +6,11 @@
 </p>
 
 <p align="center">
-  <strong>Your GPU, one app: chat, images, video, voice, datasets and LoRA training with open models, all on your own Windows machine.</strong>
+  <strong>Your GPU, one app: chat, images, video, voice, datasets and LoRA training with open models, all on your own machine.</strong>
 </p>
 
 <p align="center">
-  <img alt="Platform: Windows 11" src="https://img.shields.io/badge/platform-Windows%2011-0e8f86">
+  <img alt="Platform: Windows 11, Linux, Docker" src="https://img.shields.io/badge/platform-Windows%2011%20%7C%20Linux%20%7C%20Docker-0e8f86">
   <img alt="GPU: NVIDIA" src="https://img.shields.io/badge/GPU-NVIDIA-0e8f86">
   <img alt="Core: Rust" src="https://img.shields.io/badge/core-Rust-0e8f86">
   <img alt="UI: Tauri 2 + React 19" src="https://img.shields.io/badge/UI-Tauri%202%20%2B%20React%2019-0e8f86">
@@ -27,7 +27,7 @@
 
 ---
 
-**AI Workstation Manager (AIWM)** is a control room for local AI on one Windows PC. It doesn't
+**AI Workstation Manager (AIWM)** is a control room for local AI on one PC. It doesn't
 reinvent the engines. It installs, supervises and schedules proven open runtimes
 (llama.cpp, ComfyUI, ai-toolkit and others), keeps a single library of your models, and gives
 each capability its own focused screen. Once your models are installed it runs **fully offline**.
@@ -41,7 +41,7 @@ each capability its own focused screen. Once your models are installed it runs *
   your card, so a render doesn't crash into a loaded chat model.
 - **Packages, not loose files.** AIWM knows which base model a LoRA needs, what you already have,
   what's missing and what your card can't run. You find this out before you download anything.
-- **Your machine, your data.** The core API listens only on `127.0.0.1`. There is no telemetry and
+- **Your machine, your data.** Unless you open it up yourself, only your own computer can reach it. There is no telemetry and
   no account. The network is used for searches and downloads, and you can switch it off.
 
 ## A quick tour
@@ -96,8 +96,8 @@ each capability its own focused screen. Once your models are installed it runs *
 - **Offline by design.** Once installed, everything runs without a network. Data lives next to the
   app by default and can be moved per folder. Settings shows every location with its size and
   free space.
-- **No orphaned processes.** Every runtime runs under a Windows job object and closes when the app
-  closes. A training run is the deliberate exception: it is detached so it survives a restart, and
+- **No orphaned processes.** Every runtime belongs to the app (a job object on Windows, a process group on
+  Linux) and closes when the app closes. A training run is the deliberate exception: it is detached so it survives a restart, and
   AIWM picks it up again.
 - **Help built in.** Every non-obvious setting has a `?` that explains what it does and when to
   change it. There is also a searchable Help tab.
@@ -115,7 +115,7 @@ These numbers come from real runs on an RTX 4080 SUPER 16 GB with 32 GB RAM and 
 
 ## Requirements
 
-- **Windows 11** (the only target platform)
+- **Windows 11** for the desktop app, or **Linux / Docker** with the interface in your browser
 - **An NVIDIA GPU.** 16 GB VRAM is recommended for image, video and training. Chat works on
   less, and the scheduler tells you up front what fits your card.
 - **System RAM matters too.** It's the real limit for offloading large models, video and long
@@ -125,7 +125,26 @@ These numbers come from real runs on an RTX 4080 SUPER 16 GB with 32 GB RAM and 
 
 ## Install / build from source
 
-There is no packaged installer yet. AIWM runs from source.
+### Docker (Linux, or Windows with Docker Desktop)
+
+```sh
+git clone https://github.com/bavid/aiwm.git
+cd aiwm
+echo "AIWM_WEB_PASSWORD=choose-a-password" > .env
+docker compose up -d --build
+```
+
+Then open <http://localhost:48160>. [docs/DOCKER.md](docs/DOCKER.md) covers your own model
+folder, access from other computers, and running it on Linux without Docker.
+
+### Two editions
+
+The NSFW edition (the default) includes civitai.red; the Business edition neither finds nor
+loads models marked as adult. [docs/EDITIONS.md](docs/EDITIONS.md) shows how to build each.
+
+### Windows desktop app
+
+There is no packaged installer yet. The desktop app runs from source.
 
 ```powershell
 git clone https://github.com/bavid/aiwm.git

@@ -589,7 +589,10 @@ mod tests {
             Box::new(source),
             dir.path().to_path_buf(),
             Arc::new(AtomicBool::new(false)),
-        );
+        )
+        // What someone gets who asks for it; the registry's tests cover the
+        // Business edition.
+        .for_edition(crate::edition::Edition::Nsfw);
         (r, dir)
     }
 

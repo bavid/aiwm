@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 pub use civitai::CivitaiSource;
 pub use huggingface::HuggingFaceSource;
 
-use crate::{CoreError, Result};
+use crate::{CoreError, Edition, Result};
 
 /// Whether a repo's files are behind an access gate on the Hub. Discovery still
 /// works; only the *download* needs an accepted licence + token (handled in the
@@ -373,12 +373,20 @@ pub struct RegistryStatus {
     pub base_url: String,
 }
 
+/// Samples a safe model's gallery still carries (Civitai: level 1 is safe).
+fn drop_adult_samples(m: &mut RemoteModel) {
+    m.previews.retain(|p| p.nsfw_level <= 1);
+    // The thumbnail is simply the first sample.
+    m.preview_image_url = m.previews.first().map(|p| p.url.clone());
+}
+
 /// A [`ModelSource`] plus the disposable TTL cache and the offline switch.
 #[derive(Debug)]
 pub struct Registry {
     source: Box<dyn ModelSource>,
     cache: cache::Cache,
     offline: Arc<AtomicBool>,
+    edition: Edition,
 }
 
 impl Registry {
@@ -388,7 +396,14 @@ impl Registry {
             source,
             cache: cache::Cache::new(cache_dir),
             offline,
+            edition: Edition::BUILT,
         }
+    }
+
+    /// Another edition than the built one, for tests.
+    #[cfg(test)]
+    pub(crate) fn for_edition(self, edition: Edition) -> Self {
+        Self { edition, ..self }
     }
 
     fn is_offline(&self) -> bool {
@@ -396,13 +411,33 @@ impl Registry {
     }
 
     pub async fn search(&self, query: &SearchQuery) -> Result<Fetched<Vec<RemoteModel>>> {
+        let query = &SearchQuery {
+            nsfw: query.nsfw && self.edition.allows_adult(),
+            ..query.clone()
+        };
         let key = cache::key(&["search", &search_cache_key(query)]);
-        self.resolve(&key, self.source.search(query)).await
+        let mut found = self.resolve(&key, self.source.search(query)).await?;
+        // After the cache: another edition may have filled it.
+        found.data.retain(|m| self.edition.allows(m));
+        if !self.edition.allows_adult() {
+            found.data.iter_mut().for_each(drop_adult_samples);
+        }
+        Ok(found)
     }
 
     pub async fn details(&self, id: &str) -> Result<Fetched<RemoteModelDetails>> {
         let key = cache::key(&["details", id]);
-        self.resolve(&key, self.source.details(id)).await
+        let mut found = self.resolve(&key, self.source.details(id)).await?;
+        if !self.edition.allows(&found.data.model) {
+            return Err(CoreError::Config(
+                "this model is marked as adult or uncensored; the Business edition does not load it"
+                    .into(),
+            ));
+        }
+        if !self.edition.allows_adult() {
+            drop_adult_samples(&mut found.data.model);
+        }
+        Ok(found)
     }
 
     /// [`ModelSource::checkpoints_for_base`] through the cache and the
@@ -413,17 +448,29 @@ impl Registry {
         nsfw: bool,
         limit: usize,
     ) -> Result<Fetched<Vec<CheckpointCandidate>>> {
+        let nsfw = nsfw && self.edition.allows_adult();
         let key = cache::key(&[
             "checkpoints",
             base_label,
             &nsfw.to_string(),
             &limit.to_string(),
         ]);
-        self.resolve(
-            &key,
-            self.source.checkpoints_for_base(base_label, nsfw, limit),
-        )
-        .await
+        let mut found = self
+            .resolve(
+                &key,
+                self.source.checkpoints_for_base(base_label, nsfw, limit),
+            )
+            .await?;
+        if !self.edition.allows_adult() {
+            found
+                .data
+                .retain(|c| !c.nsfw && self.edition.allows_name(&c.name));
+            // Nothing says how its picture is rated.
+            for c in &mut found.data {
+                c.preview_image_url = None;
+            }
+        }
+        Ok(found)
     }
 
     /// The Diagnostics health line — the source's status plus the local cache
@@ -570,6 +617,57 @@ mod tests {
             Arc::new(AtomicBool::new(offline)),
         );
         (r, dir)
+    }
+
+    /// One harmless model with a spicier sample, and five marked in some way.
+    fn mixed() -> Vec<RemoteModel> {
+        let sample = |nsfw_level| RemotePreview {
+            url: format!("https://x.test/{nsfw_level}.jpg"),
+            is_video: false,
+            nsfw_level,
+        };
+        let marked = |id: &str, change: fn(&mut RemoteModel)| {
+            let mut m = model(id);
+            change(&mut m);
+            m
+        };
+        vec![
+            RemoteModel {
+                previews: vec![sample(4), sample(1)],
+                preview_image_url: Some("https://x.test/4.jpg".into()),
+                ..model("safe")
+            },
+            marked("flag", |m| m.nsfw = true),
+            marked("tag", |m| m.tags = vec!["not-for-all-audiences".into()]),
+            marked("name", |m| m.name = Some("NSFW Mix".into())),
+            model("x/hentai-xl"),
+            model("x/Llama-uncensored"),
+        ]
+    }
+
+    #[tokio::test]
+    async fn the_business_edition_drops_adult_models_even_from_a_shared_cache() {
+        let wish = SearchQuery {
+            nsfw: true,
+            ..SearchQuery::default()
+        };
+        let (r, _d) = registry(vec![Ok(mixed()), Ok(mixed())], false);
+        let r = r.for_edition(Edition::Nsfw);
+        assert_eq!(r.search(&wish).await.unwrap().data.len(), 6);
+        // Fills the entry the Business edition reads below.
+        r.search(&SearchQuery::default()).await.unwrap();
+
+        let r = r.for_edition(Edition::Business);
+        r.offline.store(true, Ordering::Relaxed);
+        let found = r.search(&wish).await.unwrap().data;
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].id, "safe");
+        assert_eq!(found[0].previews.len(), 1, "the spicier sample is gone");
+        assert_eq!(
+            found[0].preview_image_url.as_deref(),
+            Some("https://x.test/1.jpg"),
+            "also as the thumbnail"
+        );
     }
 
     #[tokio::test]

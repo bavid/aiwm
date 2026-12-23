@@ -3,9 +3,7 @@
 //! workflow, polls `/history`, fetches the image via `/view`, writes it to the
 //! outputs dir, the job reaches `Completed` with `output_path` set.
 //!
-//! Windows only (matches the other runtime integration tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::{Path, PathBuf};

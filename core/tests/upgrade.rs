@@ -5,9 +5,7 @@
 //! `aiwm-fake-llama` returns prose, not JSON, so this exercises the
 //! objective-order fallback (the LLM-ranked path is covered by unit tests).
 //!
-//! Windows only (matches the other runtime integration tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

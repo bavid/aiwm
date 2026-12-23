@@ -164,7 +164,7 @@ const DISCOVER_SETTINGS: readonly HelpSetting[] = [
     label: "Hugging Face / Civitai",
     what: "Which site the search box searches.",
     why: "Hugging Face has the GGUFs and official checkpoints; Civitai has community SDXL/FLUX checkpoints and LoRAs, explicitly typed.",
-    effect: "Each source has its own filters: GGUF only and sort for Hugging Face; Checkpoints / LoRAs, sort and an NSFW opt-in for Civitai. Results show downloads, likes, licence, tags and (Civitai) a preview image and commercial-use terms.",
+    effect: "Each source has its own filters: GGUF only and sort for Hugging Face; Checkpoints / LoRAs, sort and more for Civitai. Results show downloads, likes, licence, tags and (Civitai) a preview image and commercial-use terms.",
     benefit: "One search box for both.",
   },
   {
@@ -219,11 +219,12 @@ const DISCOVER_SETTINGS: readonly HelpSetting[] = [
   },
   {
     key: "nsfw",
+    isAdultOnly: true,
     label: "Show NSFW (Civitai)",
     what: "Include models Civitai marks as NSFW in the results.",
-    why: "Civitai is an open upload platform where such content is common and explicitly tagged, unlike Hugging Face — so it is off by default and you must tick it yourself.",
+    why: "Civitai is an open upload platform where such content is common and explicitly tagged, unlike Hugging Face — so it stays off until you tick it.",
     effect: "Re-runs the search; NSFW results carry a badge.",
-    benefit: "Your choice, made once per search.",
+    benefit: "Your choice, remembered on this device.",
   },
   {
     key: "hide-too-big",

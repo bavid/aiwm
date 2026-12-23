@@ -1,10 +1,15 @@
-import { invoke } from "@tauri-apps/api/core";
+import { coreSocketUrl, coreUrl, invoke, isInBrowser, saveFromUrl } from "./transport";
 
 /** Typed bridge to the Rust core. Every function forwards to a
  *  `#[tauri::command]` that calls the same `aiwm_core::api::handlers` function
  *  the loopback HTTP server uses. */
 
+/** Which of the two programs this is. The Business edition neither finds nor
+ *  loads adult models; the core enforces it, the interface only follows. */
+export type Edition = "business" | "nsfw";
+
 export interface AboutInfo {
+  edition: Edition;
   core_version: string;
   data_dir: string;
   store_path: string;
@@ -1146,7 +1151,7 @@ export interface UpscaleParams {
  *  image jobs, an MP4 for video jobs. Used as an `<img>` / `<video>` src; the
  *  CSP allows `http://127.0.0.1:*` for both `img-src` and `media-src`. */
 export const jobOutputUrl = (coreApiPort: number, jobId: string) =>
-  `http://127.0.0.1:${coreApiPort}/jobs/${jobId}/output`;
+  `${coreUrl(coreApiPort)}/jobs/${jobId}/output`;
 /** @deprecated use {@link jobOutputUrl} */
 export const imageOutputUrl = jobOutputUrl;
 
@@ -1171,7 +1176,7 @@ export interface JobProgress {
  *  output URLs hit the loopback server directly — there is no Tauri command
  *  for this. */
 export const jobProgressWsUrl = (coreApiPort: number, jobId: string) =>
-  `ws://127.0.0.1:${coreApiPort}/ws/jobs/${jobId}`;
+  `${coreSocketUrl(coreApiPort)}/ws/jobs/${jobId}`;
 
 // --- gallery: save-to-disk (Tauri sandbox needs a real save dialog) -------
 
@@ -1191,6 +1196,10 @@ export async function downloadJobOutput(
 ): Promise<void> {
   const ext =
     job.output_path?.split(".").pop()?.toLowerCase() || (job.job_type === "video" ? "mp4" : "png");
+  if (isInBrowser()) {
+    saveFromUrl(jobOutputUrl(0, job.id), `${job.id}.${ext}`);
+    return;
+  }
   let dest: string | null;
   try {
     const { save } = await import("@tauri-apps/plugin-dialog");
@@ -1358,7 +1367,7 @@ export const listDatasetFrames = (jobId: string) =>
  *  shape as {@link jobOutputUrl}. Job-keyed, so only usable while the item
  *  still has a `job_id`; prefer {@link datasetFrameImageUrlByDataset}. */
 export const datasetFrameImageUrl = (coreApiPort: number, jobId: string, frameId: string) =>
-  `http://127.0.0.1:${coreApiPort}/jobs/${jobId}/dataset-frames/${frameId}/image`;
+  `${coreUrl(coreApiPort)}/jobs/${jobId}/dataset-frames/${frameId}/image`;
 
 /** The dataset-keyed still image — what the curation grid uses now that
  *  `frame.job_id` can be `null` (an item outlives its prep job). */
@@ -1366,7 +1375,7 @@ export const datasetFrameImageUrlByDataset = (
   coreApiPort: number,
   datasetId: string,
   frameId: string,
-) => `http://127.0.0.1:${coreApiPort}/datasets/${datasetId}/frames/${frameId}/image`;
+) => `${coreUrl(coreApiPort)}/datasets/${datasetId}/frames/${frameId}/image`;
 
 export const updateDatasetFrame = (
   frameId: string,
@@ -1813,7 +1822,12 @@ export interface ImportSummary {
 
 /** Write a portable backup (db snapshot + config + model manifest, **not** the
  *  model files) to `<data>/exports/` and return its path. */
-export const exportBackup = () => invoke<string>("export_backup");
+export const exportBackup = async (): Promise<string> => {
+  if (!isInBrowser()) return invoke<string>("export_backup");
+  const name = "aiwm-export.zip";
+  saveFromUrl("/export", name);
+  return name;
+};
 /** Validate an export archive and stage it for the next startup. The live db is
  *  untouched until the app restarts. */
 export const importBackup = (path: string) =>
@@ -2796,4 +2810,4 @@ export const loraLineage = (modelId: string) =>
  *  shape as {@link jobOutputUrl}. `n` indexes
  *  {@link RunDetail.latest_samples}, and is never a path. */
 export const trainingSampleUrl = (coreApiPort: number, runId: string, n: number) =>
-  `http://127.0.0.1:${coreApiPort}/training/runs/${runId}/samples/${n}`;
+  `${coreUrl(coreApiPort)}/training/runs/${runId}/samples/${n}`;

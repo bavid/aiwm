@@ -275,7 +275,7 @@ mod tests {
             )
             .route(
                 "/repos/ggml-org/llama.cpp/releases/latest",
-                get(|| async { Json(json!({ "tag_name": "b10900" })) }),
+                get(|| async { Json(json!({ "tag_name": "b99999" })) }),
             )
             // JustVugg/colibri deliberately has no route — a 404, standing in
             // for "no releases found" or a transient upstream failure.
@@ -303,11 +303,14 @@ mod tests {
         assert_eq!(comfyui.status, UpdateStatus::UpToDate);
 
         let llamacpp = by_id("llamacpp");
-        assert_eq!(llamacpp.current, Some("b10855"));
+        assert_eq!(
+            llamacpp.current,
+            Some(crate::runtime::llamacpp::install::PINNED_BUILD)
+        );
         assert_eq!(
             llamacpp.status,
             UpdateStatus::UpdateAvailable {
-                latest: "b10900".into()
+                latest: "b99999".into()
             }
         );
 

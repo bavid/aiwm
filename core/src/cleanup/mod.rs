@@ -311,11 +311,11 @@ mod tests {
 
     #[test]
     fn kind_is_the_top_store_folder() {
-        let store = Path::new("E:\\AI\\models");
+        let store = Path::new("E:/AI/models");
         let m = model(NewModel {
             name: "q".into(),
             format: "gguf".into(),
-            file_path: "E:\\AI\\models\\llm\\qwen\\q.gguf".into(),
+            file_path: "E:/AI/models/llm/qwen/q.gguf".into(),
             ..NewModel::default()
         });
         assert_eq!(kind_of(&m, store), "llm");
@@ -323,7 +323,7 @@ mod tests {
         let outside = model(NewModel {
             name: "x".into(),
             format: "gguf".into(),
-            file_path: "D:\\elsewhere\\x.gguf".into(),
+            file_path: "D:/elsewhere/x.gguf".into(),
             ..NewModel::default()
         });
         assert_eq!(kind_of(&outside, store), "other");
@@ -335,7 +335,7 @@ mod tests {
             let mut m = model(NewModel {
                 name: name.into(),
                 format: "gguf".into(),
-                file_path: format!("E:\\m\\{name}.gguf"),
+                file_path: format!("E:/m/{name}.gguf"),
                 sha256: hash.map(str::to_string),
                 size_bytes: size,
                 ..NewModel::default()
@@ -362,21 +362,21 @@ mod tests {
         let mut fresh = model(NewModel {
             name: "fresh".into(),
             format: "gguf".into(),
-            file_path: "E:\\m\\fresh.gguf".into(),
+            file_path: "E:/m/fresh.gguf".into(),
             ..NewModel::default()
         });
         fresh.last_used_at = Some("2026-09-01T00:00:00Z".into());
         let mut stale = model(NewModel {
             name: "stale".into(),
             format: "gguf".into(),
-            file_path: "E:\\m\\stale.gguf".into(),
+            file_path: "E:/m/stale.gguf".into(),
             ..NewModel::default()
         });
         stale.last_used_at = Some("2026-01-01T00:00:00Z".into());
         let never = model(NewModel {
             name: "never".into(),
             format: "gguf".into(),
-            file_path: "E:\\m\\never.gguf".into(),
+            file_path: "E:/m/never.gguf".into(),
             ..NewModel::default()
         });
 
@@ -386,12 +386,12 @@ mod tests {
 
     #[test]
     fn report_sums_by_kind_and_orders_models_by_size() {
-        let store = Path::new("E:\\AI\\models");
+        let store = Path::new("E:/AI/models");
         let mk = |name: &str, kind: &str, size: i64| {
             model(NewModel {
                 name: name.into(),
                 format: "gguf".into(),
-                file_path: format!("E:\\AI\\models\\{kind}\\{name}\\f"),
+                file_path: format!("E:/AI/models/{kind}/{name}/f"),
                 size_bytes: size,
                 ..NewModel::default()
             })

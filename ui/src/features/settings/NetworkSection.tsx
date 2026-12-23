@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { HelpHint } from "../../components/HelpHint";
-import { useCivitaiStatus, useLocalApiStatus, useRegistryStatus } from "../../lib/hooks";
+import { useAdultAllowed, useCivitaiStatus, useLocalApiStatus, useRegistryStatus } from "../../lib/hooks";
 import {
   setCivitaiToken,
   setHfToken,
@@ -102,6 +102,7 @@ function CivitaiCard({
   });
   const keyId = useId();
   const doorId = useId();
+  const isAdultAllowed = useAdultAllowed();
 
   return (
     <section className="card set-group">
@@ -109,24 +110,26 @@ function CivitaiCard({
         <h2>Civitai</h2>
         <span className="card__sub">restart to apply</span>
       </header>
-      <div className="field">
-        <span>
-          <label htmlFor={doorId}>Front door — which Civitai catalogue Discover searches</label>
-          <HelpHint area="settings" setting="civitai-front-door" describes={doorId} />
-        </span>
-        <select
-          id={doorId}
-          value={frontDoor}
-          onChange={(e) => onFrontDoor(e.target.value as CivitaiFrontDoor)}
-        >
-          <option value="com">civitai.com — safe-for-work catalogue</option>
-          <option value="red">civitai.red — the whole catalogue, adult models included</option>
-        </select>
-        <p className="muted">
-          Both doors answer the same API, so this picks which host the search and the download
-          links go to. Adult models only ever show up when you tick “Show NSFW” in Discover.
-        </p>
-      </div>
+      {isAdultAllowed && (
+        <div className="field">
+          <span>
+            <label htmlFor={doorId}>Front door — which Civitai catalogue Discover searches</label>
+            <HelpHint area="settings" setting="civitai-front-door" describes={doorId} />
+          </span>
+          <select
+            id={doorId}
+            value={frontDoor}
+            onChange={(e) => onFrontDoor(e.target.value as CivitaiFrontDoor)}
+          >
+            <option value="com">civitai.com — safe-for-work catalogue</option>
+            <option value="red">civitai.red — the whole catalogue, adult models included</option>
+          </select>
+          <p className="muted">
+            Both doors answer the same API, so this picks which host the search and the download
+            links go to. Adult models only ever show up when you tick “Show NSFW” in Discover.
+          </p>
+        </div>
+      )}
       <div className="field">
         <span>
           <label htmlFor={keyId}>
