@@ -92,6 +92,7 @@ import {
   type RegistrySearchParams,
   type LoraLineage,
   type LoraSummary,
+  type RegistryHits,
   type RegistrySearchResult,
   type RunDetail,
   type RuntimeStatus,
@@ -578,7 +579,7 @@ export const useCharacterLog = (characterId: string | null) =>
 /** Debounced Hugging Face search for the Discover panel. Runs when `params`
  *  change (400 ms after the last one) and `enabled`; not polled. */
 export function useRegistrySearch(params: RegistrySearchParams, enabled: boolean) {
-  const [result, setResult] = useState<RegistrySearchResult | null>(null);
+  const [result, setResult] = useState<RegistryHits | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const key = JSON.stringify(params);

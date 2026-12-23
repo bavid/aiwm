@@ -267,6 +267,10 @@ pub struct SearchQuery {
     pub base_model: Option<String>,
     /// Restrict to repos carrying the `gguf` tag. Hugging Face only.
     pub gguf_only: bool,
+    /// Restrict to one Hub task (`"text-to-image"`, …). Hugging Face only.
+    pub pipeline_tag: Option<String>,
+    /// Restrict to repos carrying this tag (`"lora"`, …). Hugging Face only.
+    pub tag: Option<String>,
     pub sort: SearchSort,
     /// 1..=100; clamped (each source clamps to its own real ceiling).
     pub limit: u32,
@@ -321,6 +325,22 @@ pub enum Freshness {
     Stale { age_secs: u64 },
     /// `offline_mode` is on; this is the cache.
     Offline { age_secs: u64 },
+}
+
+impl Freshness {
+    /// The more degraded of two answers.
+    pub fn stalest(self, other: Self) -> Self {
+        let rank = |f: &Self| match f {
+            Freshness::Live => 0,
+            Freshness::Stale { .. } => 1,
+            Freshness::Offline { .. } => 2,
+        };
+        if rank(&other) > rank(&self) {
+            other
+        } else {
+            self
+        }
+    }
 }
 
 /// A source answer plus where it came from.
@@ -459,7 +479,7 @@ impl Registry {
 /// A stable string for a query, so two equal queries hit the same cache entry.
 fn search_cache_key(q: &SearchQuery) -> String {
     format!(
-        "{}|{}|{}|{:?}|{}|{}|{}",
+        "{}|{}|{}|{:?}|{}|{}|{}|{}|{}",
         q.text.as_deref().unwrap_or(""),
         q.base_model.as_deref().unwrap_or(""),
         q.gguf_only,
@@ -467,6 +487,8 @@ fn search_cache_key(q: &SearchQuery) -> String {
         q.limit.clamp(1, 100),
         q.nsfw,
         q.media_types.join(","),
+        q.pipeline_tag.as_deref().unwrap_or(""),
+        q.tag.as_deref().unwrap_or(""),
     )
 }
 
@@ -597,6 +619,15 @@ mod tests {
             ..SearchQuery::default()
         });
         assert_ne!(a, b);
+        let task = search_cache_key(&SearchQuery {
+            pipeline_tag: Some("text-to-image".into()),
+            ..SearchQuery::default()
+        });
+        let tag = search_cache_key(&SearchQuery {
+            tag: Some("text-to-image".into()),
+            ..SearchQuery::default()
+        });
+        assert!(a != task && a != tag && task != tag);
         assert_eq!(a, search_cache_key(&SearchQuery::default()));
     }
 }

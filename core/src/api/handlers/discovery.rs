@@ -1,12 +1,13 @@
 //! Finding models on Hugging Face and Civitai.
 
 use super::access::write_token_file;
-use super::models::fit_inputs;
 use crate::api::dto::CivitaiSearchDto;
 use crate::api::dto::RegistryDetailsDto;
 use crate::api::dto::RegistryFileDto;
+use crate::api::dto::RegistryHitDto;
 use crate::api::dto::RegistrySearchDto;
 use crate::compat::FitVerdict;
+use crate::recommend::pick;
 use crate::registry::Fetched;
 use crate::registry::RemoteFile;
 use crate::registry::RemoteFormat;
@@ -20,20 +21,40 @@ use crate::Result;
 pub async fn registry_search(
     app: &App,
     params: RegistrySearchDto,
-) -> Result<Fetched<Vec<RemoteModel>>> {
-    app.registry.search(&params.into_query()).await
+) -> Result<Fetched<Vec<RegistryHitDto>>> {
+    let fetched = app.registry.search(&params.into_query()).await?;
+    let budget_mb = app.scheduler.budget_mb();
+    Ok(Fetched {
+        data: fetched
+            .data
+            .into_iter()
+            .map(|model| registry_hit(model, budget_mb))
+            .collect(),
+        freshness: fetched.freshness,
+    })
+}
+
+/// A search hit with a first guess at whether it fits — the exact answer
+/// needs the file list ([`registry_details`]).
+fn registry_hit(model: RemoteModel, budget_mb: u64) -> RegistryHitDto {
+    let judged = pick::judge_hit(&model, budget_mb);
+    RegistryHitDto {
+        vram_estimate_mb: judged.as_ref().map(|(mb, _)| *mb),
+        fit: judged.map_or(FitVerdict::Unknown, |(_, fit)| fit),
+        model,
+    }
 }
 
 /// `GET /registry/models/{id}` — one repo, with every file enriched with the
-/// browser link and a VRAM fit verdict against the current budget + free RAM.
+/// browser link and a VRAM fit verdict against the card.
 pub async fn registry_details(app: &App, id: &str) -> Result<RegistryDetailsDto> {
     let fetched = app.registry.details(id).await?;
-    let (budget_mb, free_ram_mb) = fit_inputs(app);
+    let budget_mb = app.scheduler.budget_mb();
     let d = fetched.data;
     let files = d
         .files
         .iter()
-        .map(|f| enrich_hf_file(id, &d.revision, &d.model, f, budget_mb, free_ram_mb))
+        .map(|f| enrich_hf_file(id, &d.revision, &d.model, f, budget_mb))
         .collect();
     Ok(RegistryDetailsDto {
         model: d.model,
@@ -73,12 +94,12 @@ pub async fn civitai_search(
 /// never a substitute for AIWM's own import-time Pickle guard).
 pub async fn civitai_details(app: &App, id: &str) -> Result<RegistryDetailsDto> {
     let fetched = app.civitai_registry.details(id).await?;
-    let (budget_mb, free_ram_mb) = fit_inputs(app);
+    let budget_mb = app.scheduler.budget_mb();
     let d = fetched.data;
     let files = d
         .files
         .iter()
-        .map(|f| enrich_civitai_file(&d.model, f, budget_mb, free_ram_mb))
+        .map(|f| enrich_civitai_file(&d.model, f, budget_mb))
         .collect();
     Ok(RegistryDetailsDto {
         model: d.model,
@@ -101,26 +122,12 @@ pub(super) fn is_weight_file(model: &RemoteModel, path: &str) -> bool {
 /// VRAM estimate + fit verdict for one file — shared by every source, since
 /// it depends only on the source-agnostic [`RemoteModel`] / [`RemoteFile`]
 /// fields, never on how a URL is built.
-fn weight_fit(
-    model: &RemoteModel,
-    f: &RemoteFile,
-    budget_mb: u64,
-    free_ram_mb: u64,
-) -> (Option<u64>, FitVerdict) {
+fn weight_fit(model: &RemoteModel, f: &RemoteFile, budget_mb: u64) -> (Option<u64>, FitVerdict) {
     if !is_weight_file(model, &f.path) || f.size == 0 {
         return (None, FitVerdict::Unknown);
     }
-    let dims = crate::compat::ModelDims {
-        size_bytes: f.size,
-        ctx_max: model.ctx_max,
-        param_count: model.param_count,
-        ..Default::default()
-    };
-    let ctx = crate::compat::effective_ctx(model.ctx_max);
-    (
-        Some(crate::compat::estimate(&dims, ctx).total_mb),
-        crate::compat::verdict(&dims, ctx, budget_mb, free_ram_mb),
-    )
+    let (need_mb, fit) = pick::judge(model, &f.path, f.size, budget_mb);
+    (Some(need_mb), fit)
 }
 
 /// Hugging Face has no per-file download URL of its own — build the
@@ -131,9 +138,8 @@ fn enrich_hf_file(
     model: &RemoteModel,
     f: &RemoteFile,
     budget_mb: u64,
-    free_ram_mb: u64,
 ) -> RegistryFileDto {
-    let (vram_estimate_mb, fit) = weight_fit(model, f, budget_mb, free_ram_mb);
+    let (vram_estimate_mb, fit) = weight_fit(model, f, budget_mb);
     RegistryFileDto {
         download_url: f.download_url.clone().unwrap_or_else(|| {
             format!("https://huggingface.co/{id}/resolve/{revision}/{}", f.path)
@@ -153,13 +159,8 @@ fn enrich_hf_file(
 /// Civitai always hands back its own absolute `downloadUrl` per file — never
 /// fall back to Hugging Face's `/resolve/` URL shape for a Civitai file (that
 /// would build a broken cross-source URL out of a numeric Civitai id).
-fn enrich_civitai_file(
-    model: &RemoteModel,
-    f: &RemoteFile,
-    budget_mb: u64,
-    free_ram_mb: u64,
-) -> RegistryFileDto {
-    let (vram_estimate_mb, fit) = weight_fit(model, f, budget_mb, free_ram_mb);
+fn enrich_civitai_file(model: &RemoteModel, f: &RemoteFile, budget_mb: u64) -> RegistryFileDto {
+    let (vram_estimate_mb, fit) = weight_fit(model, f, budget_mb);
     RegistryFileDto {
         download_url: f.download_url.clone().unwrap_or_default(),
         path: f.path.clone(),

@@ -320,7 +320,6 @@ impl JobEngine {
             CoreError::Config("the upgrade check needs the model registry".into())
         })?;
         let target = self.upgrade_target(job).await?;
-        let free_ram_mb = self.free_ram_mb();
         self.db
             .jobs()
             .append_event(
@@ -332,14 +331,8 @@ impl JobEngine {
                 ),
             )
             .await?;
-        let report = upgrade::run(
-            &registry,
-            &*self.llama,
-            &target,
-            self.scheduler.budget_mb(),
-            free_ram_mb,
-        )
-        .await?;
+        let report =
+            upgrade::run(&registry, &*self.llama, &target, self.scheduler.budget_mb()).await?;
         let json = serde_json::to_string(&report)
             .map_err(|e| CoreError::Db(format!("serialize upgrade report: {e}")))?;
         self.db.jobs().set_result(&job.id, &json).await?;
@@ -361,7 +354,6 @@ impl JobEngine {
             CoreError::Config("model recommendations need the model registry".into())
         })?;
         let (query, kind) = self.recommend_target(job)?;
-        let free_ram_mb = self.free_ram_mb();
         self.db
             .jobs()
             .append_event(
@@ -376,7 +368,6 @@ impl JobEngine {
             &query,
             kind,
             self.scheduler.budget_mb(),
-            free_ram_mb,
         )
         .await?;
         let json = serde_json::to_string(&report)
@@ -513,11 +504,5 @@ impl JobEngine {
                 "cancelled during dataset prep".into(),
             )),
         }
-    }
-
-    fn free_ram_mb(&self) -> u64 {
-        let telemetry = self.telemetry.borrow();
-        let host = &telemetry.host;
-        host.ram_total_mb.saturating_sub(host.ram_used_mb)
     }
 }

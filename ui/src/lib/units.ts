@@ -38,3 +38,10 @@ export function toGiB(mib: number, digits = 1): string {
 export function formatGiB(mib: number, digits = 1): string {
   return `${toGiB(mib, digits)} GiB`;
 }
+
+/** `1780676` → `1.8M`, `18442` → `18.4k` — download and like counts. */
+export function compactCount(n: number): string {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}k`;
+  return `${n}`;
+}

@@ -133,7 +133,7 @@ async fn list_agent_runtimes(
 async fn registry_search(
     app: tauri::State<'_, Arc<App>>,
     params: RegistrySearchDto,
-) -> Result<Fetched<Vec<RemoteModel>>, String> {
+) -> Result<Fetched<Vec<aiwm_core::api::dto::RegistryHitDto>>, String> {
     to_ipc(handlers::registry_search(&app, params).await)
 }
 

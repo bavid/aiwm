@@ -730,6 +730,16 @@ impl RegistrySearchDto {
     }
 }
 
+/// One `GET /registry/search` hit: the repo plus a first guess at the fit,
+/// from its parameter count. `Unknown` when the Hub reports none.
+#[derive(Debug, Clone, Serialize)]
+pub struct RegistryHitDto {
+    #[serde(flatten)]
+    pub model: RemoteModel,
+    pub vram_estimate_mb: Option<u64>,
+    pub fit: crate::compat::FitVerdict,
+}
+
 /// `GET /civitai/search` — the "Discover" panel's Civitai source. Distinct
 /// from [`RegistrySearchDto`] because Civitai's real filters genuinely
 /// differ (a `types` enum, an NSFW toggle) rather than mapping onto Hugging

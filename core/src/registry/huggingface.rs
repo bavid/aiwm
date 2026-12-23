@@ -38,8 +38,17 @@ struct HubState {
 /// The real Hub. Overridden in tests with [`HuggingFaceSource::with_base_url`].
 const DEFAULT_BASE: &str = "https://huggingface.co";
 
-/// `expand[]` values requested on every list + detail call.
+/// `expand[]` values requested on every list + detail call. The Hub answers
+/// **only** what is named here (plus `id`), so every field [`parse_model`]
+/// reads has to be listed — `full=true` does not add any back.
 const EXPAND: &[&str] = &[
+    "author",
+    "downloads",
+    "likes",
+    "pipeline_tag",
+    "library_name",
+    "tags",
+    "sha",
     "gguf",
     "safetensors",
     "gated",
@@ -220,6 +229,12 @@ impl ModelSource for HuggingFaceSource {
         }
         if query.gguf_only {
             params.push(("filter", "gguf".to_string()));
+        }
+        if let Some(tag) = query.tag.as_deref().filter(|t| !t.is_empty()) {
+            params.push(("filter", tag.to_string()));
+        }
+        if let Some(task) = query.pipeline_tag.as_deref().filter(|t| !t.is_empty()) {
+            params.push(("pipeline_tag", task.to_string()));
         }
         if let Some(bm) = query.base_model.as_deref().filter(|b| !b.is_empty()) {
             params.push(("filter", format!("base_model:{bm}")));

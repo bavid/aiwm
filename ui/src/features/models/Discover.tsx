@@ -12,10 +12,10 @@ import {
   type Freshness,
   type JobState,
   type ModelType,
-  type RecommendCandidate,
   type RecommendKind,
   type RecommendReport,
   type RegistryDetails,
+  type RegistryHit,
   type RegistrySearchParams,
   type RemoteModel,
   type RemotePreview,
@@ -23,10 +23,12 @@ import {
 import { filterDisplayTags } from "../../lib/tags";
 import { FileList } from "./FileList";
 import { FitBadge } from "./FitBadge";
+import { SuggestionCard } from "./SuggestionCard";
 import { PackageDialog } from "./PackageDialog";
 import { cardBaseWarning, primaryBaseLabel } from "./package-plan";
 import { weightFiles } from "./registry-files";
 import { humanize } from "../../lib/errors";
+import { compactCount } from "../../lib/units";
 
 /** Which Discover source is active. Civitai has no "ask my local model"
  *  ranking integration (yet) — that toggle only ever applies to the Hugging
@@ -81,8 +83,6 @@ const RECOMMEND_KINDS: { value: RecommendKind; label: string }[] = [
 
 const JOB_DONE: JobState[] = ["completed", "failed", "cancelled"];
 
-const count = (n: number) =>
-  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${n}`;
 const params = (n: number | null) => (n == null ? "—" : n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : `${(n / 1e6).toFixed(0)}M`);
 
 function freshnessNote(f: Freshness, sourceLabel = "Hugging Face"): string | null {
@@ -91,24 +91,6 @@ function freshnessNote(f: Freshness, sourceLabel = "Hugging Face"): string | nul
   return f.kind === "offline"
     ? `Offline — showing a cached result from ~${mins} min ago.`
     : `${sourceLabel} was unreachable — showing a cached result from ~${mins} min ago.`;
-}
-
-/** The user's chosen kind is a far better signal than the file format alone
- *  (format only tells you gguf vs not) -- the user can still change the
- *  roles on the Library table afterwards. */
-function guessModelType(kind: RecommendKind, format: RecommendCandidate["format"]): ModelType {
-  switch (kind) {
-    case "chat":
-    case "coding":
-      return "chat";
-    case "video":
-      return "video";
-    case "lora":
-      return "lora";
-    case "image":
-    default:
-      return format === "gguf" ? "diffusion_model" : "checkpoint";
-  }
 }
 
 function rolesFor(kind: RecommendKind): string[] | undefined {
@@ -211,6 +193,11 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
     [trimmed, gguf, sort],
   );
   const { result, error, loading } = useRegistrySearch(searchParams, enabled);
+  const [onlyFitting, setOnlyFitting] = useState(true);
+  const fitId = `${ids}-fit`;
+  const hits = result?.data ?? [];
+  const shown = onlyFitting ? hits.filter((m) => m.fit.level !== "red") : hits;
+  const tooBig = hits.length - shown.length;
   const note = result ? freshnessNote(result.freshness) : null;
 
   const [recent, setRecent] = useState<string[]>(loadRecent);
@@ -242,6 +229,16 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
           <label htmlFor={ggufId}>GGUF only</label>
         </span>
         <HelpHint area="models" setting="gguf-only" describes={ggufId} />
+        <span className="chip">
+          <input
+            id={fitId}
+            type="checkbox"
+            checked={onlyFitting}
+            onChange={(e) => setOnlyFitting(e.target.checked)}
+          />
+          <label htmlFor={fitId}>Only what fits my card</label>
+        </span>
+        <HelpHint area="models" setting="only-fitting" describes={fitId} />
         <select
           id={sortId}
           aria-label="Sort"
@@ -277,10 +274,15 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
       )}
 
       <ul className="discover__results">
-        {result?.data.map((m) => (
+        {shown.map((m) => (
           <ResultCard key={m.id} model={m} />
         ))}
       </ul>
+      <p className="muted" role="status">
+        {tooBig === 0
+          ? ""
+          : `${tooBig} ${tooBig === 1 ? "model is" : "models are"} hidden because ${tooBig === 1 ? "it is" : "they are"} too big for your card.`}
+      </p>
     </>
   );
 }
@@ -301,6 +303,8 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
   const reasonerFieldId = `${ids}-reasoner`;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [report, setReport] = useState<RecommendReport | null>(null);
+  // The kind the report was made for; the select may have moved on since.
+  const [searchedKind, setSearchedKind] = useState<RecommendKind>(kind);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -356,6 +360,7 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
           ...(reasonerId !== "auto" ? { reasoner_model_id: reasonerId } : {}),
         },
       });
+      setSearchedKind(kind);
       setPendingId(job.id);
     } catch (err) {
       setError(humanize(err));
@@ -436,12 +441,9 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
                 : "Hugging Face was unreachable — showing the last cached results."}
             </p>
           )}
-          {report.candidates.length === 0 && (
-            <p className="muted">Nothing matched — try broader wording.</p>
-          )}
           <ul className="discover__results">
             {report.candidates.map((c) => (
-              <RecommendCard key={c.id} candidate={c} kind={kind} />
+              <SuggestionCard key={c.id} candidate={c} roles={rolesFor(searchedKind)} />
             ))}
           </ul>
         </>
@@ -769,7 +771,7 @@ function CivitaiResultCard({
           {model.model_kind_hint && <span className="badge">{model.model_kind_hint}</span>}
         </div>
         <div className="discover__meta numeric">
-          ↓ {count(model.downloads)} · 👍 {count(model.likes)}
+          ↓ {compactCount(model.downloads)} · 👍 {compactCount(model.likes)}
           {model.base_model_family && ` · ${model.base_model_family}`}
         </div>
         {baseWarning && (
@@ -835,7 +837,7 @@ function CivitaiResultCard({
   );
 }
 
-function ResultCard({ model }: { model: RemoteModel }) {
+function ResultCard({ model }: { model: RegistryHit }) {
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState<RegistryDetails | null>(null);
   const [loading, setLoading] = useState(false);
@@ -866,9 +868,12 @@ function ResultCard({ model }: { model: RemoteModel }) {
           </a>
           {model.gated !== "no" && <span className="badge badge--warn">gated</span>}
           {model.format !== "other" && <span className="badge">{model.format}</span>}
+          {model.fit.level !== "unknown" && (
+            <FitBadge fit={model.fit} vramMb={model.vram_estimate_mb} subject={model.id} />
+          )}
         </div>
         <div className="discover__meta numeric">
-          {params(model.param_count)} params · ↓ {count(model.downloads)} · ♥ {count(model.likes)}
+          {params(model.param_count)} params · ↓ {compactCount(model.downloads)} · ♥ {compactCount(model.likes)}
           {model.license && ` · ${model.license}`}
           {model.ctx_max && ` · ${Math.round(model.ctx_max / 1024)}K ctx`}
         </div>
@@ -910,82 +915,6 @@ function ResultCard({ model }: { model: RemoteModel }) {
   );
 }
 
-function RecommendCard({ candidate, kind }: { candidate: RecommendCandidate; kind: RecommendKind }) {
-  const [open, setOpen] = useState(false);
-  const [details, setDetails] = useState<RegistryDetails | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  const toggle = async () => {
-    const next = !open;
-    setOpen(next);
-    if (next && !details && !loading) {
-      setLoading(true);
-      setErr(null);
-      try {
-        setDetails(await registryModel(candidate.id));
-      } catch (e) {
-        setErr(humanize(e));
-      } finally {
-        setLoading(false);
-      }
-    }
-  };
-
-  const tags = filterDisplayTags(candidate.tags);
-
-  return (
-    <li className="discover__row">
-      <div className="discover__main">
-        <div className="discover__title">
-          <a href={`https://huggingface.co/${candidate.id}`} target="_blank" rel="noopener noreferrer">
-            {candidate.id}
-          </a>
-          {candidate.gated && <span className="badge badge--warn">gated</span>}
-          {candidate.llm_ranked && <span className="badge">picked by your local model</span>}
-          <FitBadge fit={candidate.fit} subject={candidate.id} />
-        </div>
-        <p className="recommend__why">{candidate.why}</p>
-        <div className="discover__meta numeric">
-          {params(candidate.param_count)} params · ↓ {count(candidate.downloads)} · ♥ {count(candidate.likes)}
-          {candidate.last_modified && ` · updated ${candidate.last_modified.slice(0, 7)}`}
-        </div>
-        {tags.length > 0 && (
-          <div className="discover__tags">
-            {tags.map((t) => (
-              <span key={t} className="chip">
-                {t}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {open && (
-          <div className="discover__files">
-            {loading && <p className="muted">Loading files…</p>}
-            {err && <p className="error-text">{err}</p>}
-            {details && (
-              <FileList
-                files={weightFiles(details)}
-                gated={candidate.gated}
-                modelType={guessModelType(kind, candidate.format)}
-                roles={rolesFor(kind)}
-                origin={{ source: "hf", model_id: candidate.id, version: details.revision }}
-                emptyNote="No weight files detected in this repo."
-              />
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="known__actions">
-        <button type="button" className="btn btn--sm" onClick={toggle}>
-          {open ? "Hide files" : "Files"}
-        </button>
-      </div>
-    </li>
-  );
-}
 
 /** Hugging Face's own tags for this repo (content descriptors like `nsfw`,
  *  `uncensored`, `roleplay` -- infra noise like `pytorch` or `license:...`

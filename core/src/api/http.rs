@@ -1620,7 +1620,7 @@ async fn agent_runtimes(State(app): AppState) -> Json<Vec<super::dto::AgentRunti
 async fn registry_search(
     State(app): AppState,
     Query(params): Query<super::dto::RegistrySearchDto>,
-) -> Result<Json<crate::registry::Fetched<Vec<crate::registry::RemoteModel>>>, ApiError> {
+) -> Result<Json<crate::registry::Fetched<Vec<crate::api::dto::RegistryHitDto>>>, ApiError> {
     Ok(Json(handlers::registry_search(&app, params).await?))
 }
 

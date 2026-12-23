@@ -1953,10 +1953,21 @@ export interface RegistrySearchResult {
   freshness: Freshness;
 }
 
+/** A Hugging Face hit with a first guess at the fit, from its parameter count
+ *  (`unknown` when the Hub publishes none). */
+export interface RegistryHit extends RemoteModel {
+  vram_estimate_mb: number | null;
+  fit: FitVerdict;
+}
+export interface RegistryHits {
+  data: RegistryHit[];
+  freshness: Freshness;
+}
+
 /** Search the Hugging Face Hub. Offline-gated (ADR-009) — offline mode returns a
  *  cached answer or a plain error. */
 export const registrySearch = (params: RegistrySearchParams) =>
-  invoke<RegistrySearchResult>("registry_search", { params });
+  invoke<RegistryHits>("registry_search", { params });
 /** One repo with every file (size, SHA-256, quant, fit). `id` is `owner/repo`. */
 export const registryModel = (id: string) =>
   invoke<RegistryDetails>("registry_model", { id });
@@ -2011,6 +2022,22 @@ export const civitaiModel = (id: string) => invoke<RegistryDetails>("civitai_mod
 
 export type RecommendKind = "chat" | "coding" | "image" | "video" | "lora";
 
+/** The one file of a repo that runs on this card — picked by the core from
+ *  the real file list, never guessed. */
+export interface SuggestedFile {
+  path: string;
+  size_bytes: number;
+  quant: string | null;
+  sha256: string | null;
+  download_url: string;
+  revision: string;
+  model_type: ModelType;
+  /** Base family label, for image/video models and LoRAs. */
+  family: string | null;
+  /** `null` for a LoRA — it rides on its base model. */
+  vram_mb: number | null;
+}
+
 export interface RecommendCandidate {
   id: string;
   why: string;
@@ -2022,6 +2049,7 @@ export interface RecommendCandidate {
   gated: boolean;
   tags: string[];
   fit: FitVerdict;
+  file: SuggestedFile;
   llm_ranked: boolean;
 }
 
@@ -2242,6 +2270,7 @@ export interface UpgradeCandidate {
   format: "gguf" | "safetensors" | "other";
   gated: boolean;
   fit: FitVerdict;
+  file: SuggestedFile;
   /** Already in your library. */
   installed: boolean;
   /** The local model ranked this (vs. objective-only). */
