@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { HelpHint } from "../../components/HelpHint";
 import { LoraPicker } from "../../components/LoraPicker";
 import { NumField } from "../../components/NumField";
@@ -6,13 +6,15 @@ import { PromptAssistant } from "../../components/PromptAssistant";
 import { PromptPresetPicker } from "../../components/PromptPresetPicker";
 import { VramEstimateHint } from "../../components/VramEstimateHint";
 import type { LoraParam, Model } from "../../lib/ipc";
+import { useCardPreview } from "../../shell/card-preview";
 import {
   ModelField,
   SeedField,
   SizePresets,
   SourceImageField,
 } from "../studio/fields";
-import { appendPhrase, NO_SOURCE, parseSeed, sourceRef, type SourceImage } from "../studio/studio-params";
+import { appendPhrase, clampCfg, NO_SOURCE, parseSeed, sourceRef, type SourceImage } from "../studio/studio-params";
+import { AskChip, StudioPanel } from "../studio/panels";
 import type { Studio } from "../studio/use-studio";
 import {
   clipEstimate,
@@ -35,17 +37,20 @@ const PRESETS = [
   { label: "HD 720p", w: 1280, h: 720 },
 ];
 
+const MAX_CFG = 15;
+
 type Props = {
   studio: Studio;
   seed: string;
   onSeedChange: (seed: string) => void;
 };
 
-/** The Video studio's form: text to video, or a clip that starts from an image. */
+/** The Video studio's prompt bar and drawers: text to video, or a clip that starts from an image. */
 export function VideoForm({ studio, seed, onSeedChange }: Props) {
   const { models, isComfyReady, isRendering } = studio;
   const videoModels = models.filter((m) => m.roles.includes("base_video"));
 
+  const promptRef = useRef<HTMLTextAreaElement>(null);
   const [prompt, setPrompt] = useState("");
   const [negative, setNegative] = useState("");
   const [width, setWidth] = useState(832);
@@ -59,6 +64,7 @@ export function VideoForm({ studio, seed, onSeedChange }: Props) {
   const [startFrame, setStartFrame] = useState<SourceImage>(NO_SOURCE);
 
   const model = videoModels.find((m) => m.id === modelId);
+  useCardPreview(model);
   const clip = clipParams({ width, height, frames, fps, steps });
   const estimate = clipEstimate(clip);
 
@@ -76,7 +82,7 @@ export function VideoForm({ studio, seed, onSeedChange }: Props) {
         prompt: prompt.trim(),
         negative: negative.trim(),
         ...clip,
-        cfg,
+        cfg: clampCfg(cfg, MAX_CFG),
         seed: parseSeed(seed),
         ...(startImage && { init_image: startImage }),
         ...(loras.length > 0 && { loras }),
@@ -86,166 +92,200 @@ export function VideoForm({ studio, seed, onSeedChange }: Props) {
 
   return (
     <>
-      <header className="card__head">
-        <h2>Generate a video</h2>
-        {modelId === "auto" && videoModels.length > 0 && (
-          <span className="card__sub">Auto · {videoModels.length} model(s)</span>
-        )}
-      </header>
+      <StudioPanel id="source" title="Start from a picture">
+        <SourceImageField
+          legend="Start from an image (optional)"
+          noneLabel="None — text to video"
+          placeholder="E:\\shots\\frame_01.png"
+          thumbnailAlt="start frame"
+          value={startFrame}
+          onChange={setStartFrame}
+          images={studio.finishedImages}
+          port={studio.port}
+          hint={(id) => <HelpHint area="video" setting="start-frame" describes={id} />}
+        />
+      </StudioPanel>
 
-      {isComfyReady ? (
-        studio.areModelsLoaded && <MissingModels models={models} hasModel={videoModels.length > 0} />
-      ) : (
-        <p className="muted">ComfyUI is not set up yet — open Diagnostics to install it.</p>
-      )}
-
-      <SourceImageField
-        legend="Start from an image (optional)"
-        noneLabel="None — text to video"
-        placeholder="E:\\shots\\frame_01.png"
-        thumbnailAlt="start frame"
-        value={startFrame}
-        onChange={setStartFrame}
-        images={studio.finishedImages}
-        port={studio.port}
-        hint={(id) => <HelpHint area="video" setting="start-frame" describes={id} />}
-      />
-
-      <PromptAssistant
-        kind="video"
-        sessionId={studio.sessionId}
-        onApplyPrompt={appendPrompt}
-        onApplyNegative={appendNegative}
-      />
+      <StudioPanel id="assistant" title="Prompt assistant">
+        <PromptAssistant
+          kind="video"
+          sessionId={studio.sessionId}
+          onApplyPrompt={appendPrompt}
+          onApplyNegative={appendNegative}
+        />
+      </StudioPanel>
 
       <form
-        className="studio__fields"
+        className="studio__form"
+        // The limits are applied on submit. The browser cannot point at a field
+        // in a closed drawer, and would refuse without a word.
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           generate();
         }}
       >
-        <label className="field">
-          <span>Prompt</span>
+        <StudioPanel id="settings" title="Settings">
+          <PromptPresetPicker kind="positive" onApply={appendPrompt} />
+          <label className="field">
+            <span>Negative prompt</span>
+            <textarea
+              value={negative}
+              onChange={(e) => setNegative(e.target.value)}
+              rows={2}
+              spellCheck
+              placeholder="blurry, jitter, warped faces, low quality"
+            />
+          </label>
+          <PromptPresetPicker kind="negative" onApply={appendNegative} />
+          <div className="studio__grid">
+            <NumField
+              label="Width"
+              value={width}
+              step={DIM_STEP}
+              min={MIN_DIM}
+              max={MAX_DIM}
+              onChange={setWidth}
+              hint={(id) => <HelpHint area="video" setting="size" describes={id} />}
+            />
+            <NumField
+              label="Height"
+              value={height}
+              step={DIM_STEP}
+              min={MIN_DIM}
+              max={MAX_DIM}
+              onChange={setHeight}
+            />
+            <NumField
+              label="Frames"
+              value={frames}
+              step={4}
+              min={MIN_FRAMES}
+              max={MAX_FRAMES}
+              onChange={setFrames}
+              hint={(id) => <HelpHint area="video" setting="frames" describes={id} />}
+            />
+            <NumField
+              label="FPS"
+              value={fps}
+              step={1}
+              min={MIN_FPS}
+              max={MAX_FPS}
+              onChange={setFps}
+              hint={(id) => <HelpHint area="video" setting="fps" describes={id} />}
+            />
+            <NumField
+              label="Steps"
+              value={steps}
+              step={1}
+              min={1}
+              max={MAX_STEPS}
+              onChange={setSteps}
+              hint={(id) => <HelpHint area="video" setting="steps" describes={id} />}
+            />
+            <NumField
+              label="CFG"
+              value={cfg}
+              step={0.5}
+              min={1}
+              max={MAX_CFG}
+              onChange={setCfg}
+              hint={(id) => <HelpHint area="video" setting="cfg" describes={id} />}
+            />
+            <SeedField
+              value={seed}
+              onChange={onSeedChange}
+              hint={(id) => <HelpHint area="video" setting="seed" describes={id} />}
+            />
+          </div>
+          <VramEstimateHint vramEstimateMb={model?.vram_estimate_mb} gpu={studio.gpu} />
+          <LoraPicker
+            models={models}
+            family={model?.family}
+            base={model}
+            selected={loras}
+            onChange={setLoras}
+          />
+          <p className={estimate.isHeavy ? "video__note video__note--warn" : "video__note"}>
+            ~{estimate.seconds.toFixed(1)}s clip · very rough guess {estimate.minMinutes}–
+            {estimate.maxMinutes} min on a 16 GB card (not yet calibrated). Video is slow — minutes,
+            not seconds. The window stays usable while it renders.
+            {estimate.isHeavy &&
+              " Above 480p / 81 frames is much slower and can run out of VRAM."}{" "}
+            <HelpHint area="video" setting="time-estimate" />
+          </p>
+        </StudioPanel>
+
+        <div className="studio__ask">
+          <header className="studio__ask-head">
+            <h2>Generate a video</h2>
+            <p className="muted numeric">
+              ~{estimate.seconds.toFixed(1)}s clip, very roughly {estimate.minMinutes}–
+              {estimate.maxMinutes} min
+            </p>
+            {isComfyReady ? (
+              studio.areModelsLoaded && (
+                <MissingModels models={models} hasModel={videoModels.length > 0} />
+              )
+            ) : (
+              <p className="muted">ComfyUI is not set up yet — open Diagnostics to install it.</p>
+            )}
+            {estimate.isHeavy && (
+              <p className="is-warning">Above 480p / 81 frames: slow, and can run out of VRAM</p>
+            )}
+            {sourceRef(startFrame) !== "" && (
+              <AskChip
+                panel="source"
+                label="Start frame"
+                removeLabel="Start without a picture"
+                onRemove={() => {
+                  setStartFrame(NO_SOURCE);
+                  promptRef.current?.focus();
+                }}
+              />
+            )}
+            {loras.length > 0 && (
+              <AskChip
+                panel="settings"
+                label={loras.length === 1 ? "1 LoRA" : `${loras.length} LoRAs`}
+                removeLabel="Use no LoRA"
+                onRemove={() => {
+                  setLoras([]);
+                  promptRef.current?.focus();
+                }}
+              />
+            )}
+          </header>
           <textarea
+            aria-label="Prompt"
+            ref={promptRef}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            rows={3}
+            rows={2}
             spellCheck
             placeholder="a paper boat drifting down a rain-soaked street, slow dolly shot"
           />
-        </label>
-        <PromptPresetPicker kind="positive" onApply={appendPrompt} />
-
-        <label className="field">
-          <span>Negative prompt</span>
-          <textarea
-            value={negative}
-            onChange={(e) => setNegative(e.target.value)}
-            rows={2}
-            spellCheck
-            placeholder="blurry, jitter, warped faces, low quality"
-          />
-        </label>
-        <PromptPresetPicker kind="negative" onApply={appendNegative} />
-
-        <SizePresets
-          presets={PRESETS}
-          width={width}
-          height={height}
-          onChange={(w, h) => {
-            setWidth(w);
-            setHeight(h);
-          }}
-        />
-
-        <div className="studio__grid">
-          <NumField
-            label="Width"
-            value={width}
-            step={DIM_STEP}
-            min={MIN_DIM}
-            max={MAX_DIM}
-            onChange={setWidth}
-            hint={(id) => <HelpHint area="video" setting="size" describes={id} />}
-          />
-          <NumField
-            label="Height"
-            value={height}
-            step={DIM_STEP}
-            min={MIN_DIM}
-            max={MAX_DIM}
-            onChange={setHeight}
-          />
-          <NumField
-            label="Frames"
-            value={frames}
-            step={4}
-            min={MIN_FRAMES}
-            max={MAX_FRAMES}
-            onChange={setFrames}
-            hint={(id) => <HelpHint area="video" setting="frames" describes={id} />}
-          />
-          <NumField
-            label="FPS"
-            value={fps}
-            step={1}
-            min={MIN_FPS}
-            max={MAX_FPS}
-            onChange={setFps}
-            hint={(id) => <HelpHint area="video" setting="fps" describes={id} />}
-          />
-          <NumField
-            label="Steps"
-            value={steps}
-            step={1}
-            min={1}
-            max={MAX_STEPS}
-            onChange={setSteps}
-            hint={(id) => <HelpHint area="video" setting="steps" describes={id} />}
-          />
-          <NumField
-            label="CFG"
-            value={cfg}
-            step={0.5}
-            min={1}
-            max={15}
-            onChange={setCfg}
-            hint={(id) => <HelpHint area="video" setting="cfg" describes={id} />}
-          />
-          <SeedField
-            value={seed}
-            onChange={onSeedChange}
-            hint={(id) => <HelpHint area="video" setting="seed" describes={id} />}
-          />
-          <ModelField
-            value={modelId}
-            onChange={setModelId}
-            models={videoModels}
-            hint={(id) => <HelpHint area="video" setting="model" describes={id} />}
-          />
+          <div className="studio__ask-row">
+            <ModelField
+              value={modelId}
+              onChange={setModelId}
+              models={videoModels}
+              hint={(id) => <HelpHint area="video" setting="model" describes={id} />}
+            />
+            <SizePresets
+              presets={PRESETS}
+              width={width}
+              height={height}
+              onChange={(w, h) => {
+                setWidth(w);
+                setHeight(h);
+              }}
+            />
+            <button type="submit" className="btn btn--primary studio__go" disabled={!canGenerate}>
+              {isRendering ? "Rendering…" : "Generate"}
+            </button>
+          </div>
         </div>
-        <VramEstimateHint vramEstimateMb={model?.vram_estimate_mb} gpu={studio.gpu} />
-        <LoraPicker
-          models={models}
-          family={model?.family}
-          base={model}
-          selected={loras}
-          onChange={setLoras}
-        />
-
-        <p className={estimate.isHeavy ? "video__note video__note--warn" : "video__note"}>
-          ~{estimate.seconds.toFixed(1)}s clip · very rough guess {estimate.minMinutes}–
-          {estimate.maxMinutes} min on a 16 GB card (not yet calibrated). Video is slow — minutes,
-          not seconds. The window stays usable while it renders.
-          {estimate.isHeavy &&
-            " Above 480p / 81 frames is much slower and can run out of VRAM."}{" "}
-          <HelpHint area="video" setting="time-estimate" />
-        </p>
-
-        <button type="submit" className="btn btn--primary" disabled={!canGenerate}>
-          {isRendering ? "Rendering…" : "Generate"}
-        </button>
       </form>
     </>
   );

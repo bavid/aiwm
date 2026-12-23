@@ -35,8 +35,8 @@ function setup(state: Partial<Job>, jobs: Job[] = []) {
 }
 
 const promptBox = () => screen.getByRole("textbox", { name: "Prompt" });
-const card = (name: string) =>
-  within(screen.getByRole("heading", { name }).closest("section") as HTMLElement);
+const region = (name: string) => within(screen.getByRole("region", { name }));
+const openTool = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -57,7 +57,7 @@ test("a running render locks the form and can be stopped", async () => {
       params: expect.objectContaining({ prompt: "a fox", width: 1024, height: 1024 }),
     }),
   );
-  await userEvent.click(card("Result").getByRole("button", { name: "Stop" }));
+  await userEvent.click(region("Result").getByRole("button", { name: "Stop" }));
   expect(cancel).toHaveBeenCalledWith("job-1");
 });
 
@@ -93,8 +93,10 @@ test("a rejected request says why", async () => {
 test("a finished image lends its seed, and becomes the next source", async () => {
   const done = job({ state: "completed", output_path: "x.png" });
   setup(done, [done]);
-  await userEvent.click(await card("Gallery").findByRole("button", { name: "a fox" }));
+  await userEvent.click(await region("Gallery").findByRole("button", { name: "a fox" }));
+  await openTool("Details");
   await userEvent.click(await screen.findByRole("button", { name: "reuse" }));
+  await openTool("Settings");
   expect(screen.getByRole("textbox", { name: "Seed" })).toHaveValue("7");
 
   await userEvent.click(screen.getByRole("button", { name: "Use as base" }));
@@ -102,4 +104,40 @@ test("a finished image lends its seed, and becomes the next source", async () =>
     expect(screen.getByRole("heading", { name: "Edit an image" })).toBeInTheDocument(),
   );
   expect(screen.getByRole("combobox", { name: "A finished image" })).toHaveValue("job-1");
+});
+
+test("a value outside a closed drawer's limits does not block Generate", async () => {
+  setup({});
+  await openTool("Settings");
+  const steps = screen.getByRole("spinbutton", { name: "Steps" });
+  await userEvent.clear(steps);
+  await userEvent.type(steps, "900");
+  await openTool("Settings");
+  await userEvent.type(promptBox(), "a fox");
+  await userEvent.click(screen.getByRole("button", { name: "Generate" }));
+  expect(submit).toHaveBeenCalledWith(
+    expect.objectContaining({ params: expect.objectContaining({ steps: 60 }) }),
+  );
+});
+
+test("Escape closes the opened-up gallery", async () => {
+  const done = job({ state: "completed", output_path: "x.png" });
+  setup(done, [done]);
+  const gallery = region("Gallery");
+  await userEvent.click(await gallery.findByRole("button", { name: "All 1" }));
+  expect(screen.getByRole("region", { name: "Gallery" })).toHaveAttribute("data-wall", "true");
+  await userEvent.keyboard("{Escape}");
+  expect(screen.getByRole("region", { name: "Gallery" })).toHaveAttribute("data-wall", "false");
+});
+
+test("the source picture stays in sight while its drawer is closed", async () => {
+  const done = job({ state: "completed", output_path: "x.png" });
+  setup(done, [done]);
+  await userEvent.click(await region("Gallery").findByRole("button", { name: "a fox" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Use as base" }));
+  await userEvent.keyboard("{Escape}");
+  await openTool("Edit");
+  await openTool("Edit");
+  await userEvent.click(screen.getByRole("button", { name: "Stop editing" }));
+  expect(promptBox()).toHaveFocus();
 });

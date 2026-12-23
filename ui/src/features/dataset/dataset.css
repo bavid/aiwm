@@ -2,8 +2,11 @@
   display: grid;
   grid-template-columns: minmax(360px, 1fr) minmax(0, 1.8fr);
   gap: var(--space-4);
-  max-width: 1720px;
   align-items: start;
+}
+
+.dataset > h1 {
+  grid-column: 1 / -1;
 }
 
 .dataset__form-card {
@@ -104,8 +107,6 @@
 
 .dataset__history-label {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 
@@ -139,7 +140,6 @@
   background: var(--surface-2);
   color: var(--muted);
   font-size: var(--text-xs);
-  text-transform: uppercase;
 }
 
 .dataset__state[data-state="running"],
@@ -204,8 +204,6 @@
 .datasetform__captioning legend {
   padding: 0 var(--space-2);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 
@@ -243,8 +241,6 @@
 .dataset__toolbar-label {
   margin-right: var(--space-2);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 

@@ -154,7 +154,7 @@ export function PersonaMenu({
         </div>
       ) : (
         <p className="persona-menu__note" id={noteId}>
-          This chat is ungrouped, so the global default applies. Pick a chat in the sidebar to give
+          This chat is ungrouped, so the global default applies. Pick a chat in the list on the left to give
           it its own persona.
         </p>
       )}

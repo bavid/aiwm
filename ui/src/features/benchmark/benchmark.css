@@ -7,11 +7,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 1000px;
-}
-
-.bench__head h1 {
-  font-size: var(--text-xl);
 }
 
 .bench__note {
@@ -351,8 +346,6 @@
 .bench__stats dt {
   color: var(--muted);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .bench__stats dd {
@@ -386,8 +379,6 @@
   color: var(--muted);
   font-weight: 500;
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border);
 }
@@ -416,8 +407,6 @@
   border-radius: 4px;
   color: var(--load-warn);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* --- comparison bars --------------------------------------------------- */

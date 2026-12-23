@@ -14,9 +14,13 @@ type Props = {
   onDelete: (id: string) => void;
 };
 
-/** A session's finished renders, paged, with a full-size viewer. */
+/** A session's finished renders, paged, with a full-size viewer: a strip down
+ *  the right edge, or -- opened up -- a wall over the whole stage. */
 export function Gallery({ kind, jobs, port, selectedId, onSelect, onDelete }: Props) {
   const [page, setPage] = useState(0);
+  const [isWallOpen, setIsWall] = useState(false);
+  // Deleting the last one closes it.
+  const isWall = isWallOpen && jobs.length > 0;
   const [zoomed, setZoomed] = useState<number | null>(null);
   const pageCount = Math.max(1, Math.ceil(jobs.length / PAGE_SIZE));
   // Deleting can leave the current page past the end.
@@ -25,10 +29,28 @@ export function Gallery({ kind, jobs, port, selectedId, onSelect, onDelete }: Pr
   const zoomedJob = zoomed === null ? undefined : shown[zoomed];
 
   return (
-    <section className="card">
-      <header className="card__head">
+    // Only catches Escape bubbling from its buttons; not itself a control.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <section
+      className="studio__gallery"
+      aria-label="Gallery"
+      data-wall={isWall}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && zoomed === null) setIsWall(false);
+      }}
+    >
+      <header className="studio__gallery-head">
         <h2>Gallery</h2>
-        <span className="card__sub numeric">{jobs.length}</span>
+        {jobs.length > 0 && (
+          <button
+            type="button"
+            className="btn btn--sm numeric"
+            aria-expanded={isWall}
+            onClick={() => setIsWall(!isWall)}
+          >
+            {isWall ? "Close" : `All ${jobs.length}`}
+          </button>
+        )}
       </header>
       {jobs.length === 0 && (
         <p className="muted">
@@ -38,7 +60,15 @@ export function Gallery({ kind, jobs, port, selectedId, onSelect, onDelete }: Pr
       <div className="gallery">
         {shown.map((job, i) => (
           <div key={job.id} className="gallery__item" data-selected={job.id === selectedId}>
-            <button type="button" className="gallery__select" onClick={() => onSelect(job.id)}>
+            <button
+              type="button"
+              className="gallery__select"
+              title={promptOf(job)}
+              onClick={() => {
+                onSelect(job.id);
+                setIsWall(false);
+              }}
+            >
               {port !== null && <Thumbnail kind={kind} src={jobOutputUrl(port, job.id)} />}
               <span className="gallery__cap">{promptOf(job) || kind}</span>
             </button>

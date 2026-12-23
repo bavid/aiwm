@@ -44,3 +44,6 @@ export const NO_SOURCE: SourceImage = { jobId: null, path: "" };
 
 /** What a job's params take as its source; `""` when there is none. */
 export const sourceRef = ({ jobId, path }: SourceImage): string => path.trim() || (jobId ?? "");
+
+/** Guidance within what the model family takes; an emptied field is the minimum. */
+export const clampCfg = (cfg: number, max: number): number => Math.min(max, Math.max(1, cfg));

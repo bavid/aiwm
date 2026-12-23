@@ -101,7 +101,7 @@ export function SizePresets({
   onChange: (width: number, height: number) => void;
 }) {
   return (
-    <div className="studio__row">
+    <div className="studio__sizes" role="group" aria-label="Size">
       {presets.map((p) => (
         <button
           key={p.label}

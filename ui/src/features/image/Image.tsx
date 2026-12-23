@@ -3,6 +3,8 @@ import { HelpHint } from "../../components/HelpHint";
 import type { SessionSidebarLabels } from "../../components/SessionSidebar";
 import type { ImageParams, Job } from "../../lib/ipc";
 import { Detail, JobResult, SeedDetail } from "../studio/JobResult";
+import { EmptyStage } from "../studio/EmptyStage";
+import type { PanelId } from "../studio/panel-context";
 import { StudioPage } from "../studio/StudioPage";
 import { NO_SOURCE, paramsOf, type SourceImage } from "../studio/studio-params";
 import { useStudio } from "../studio/use-studio";
@@ -32,6 +34,7 @@ export function ImageStudio({ prefill = null, onPrefillConsumed }: Props) {
   // Shared by both halves: a result can become the next source, or lend its seed.
   const [source, setSource] = useState<SourceImage>(NO_SOURCE);
   const [seed, setSeed] = useState("");
+  const [openPanel, setOpenPanel] = useState<PanelId | null>(null);
   const useAsBaseId = useId();
 
   return (
@@ -40,6 +43,9 @@ export function ImageStudio({ prefill = null, onPrefillConsumed }: Props) {
       kind="image"
       labels={SESSION_LABELS}
       sessionsHint={(id) => <HelpHint area="image" setting="sessions" describes={id} />}
+      sourceLabel="Edit"
+      openPanel={openPanel}
+      onOpenPanel={setOpenPanel}
       form={
         <ImageForm
           studio={studio}
@@ -55,6 +61,7 @@ export function ImageStudio({ prefill = null, onPrefillConsumed }: Props) {
         <JobResult
           studio={studio}
           kind="image"
+          empty={<EmptyStage kind="image" />}
           details={(job) => (
             <ImageDetails job={job} modelNames={studio.modelNames} onReuseSeed={setSeed} />
           )}
@@ -64,7 +71,10 @@ export function ImageStudio({ prefill = null, onPrefillConsumed }: Props) {
                 id={useAsBaseId}
                 type="button"
                 className="btn btn--sm"
-                onClick={() => setSource({ jobId: job.id, path: "" })}
+                onClick={() => {
+                  setSource({ jobId: job.id, path: "" });
+                  setOpenPanel("source");
+                }}
               >
                 Use as base
               </button>

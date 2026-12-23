@@ -1,11 +1,6 @@
-/* Self-hosted (no runtime network calls -- this app is offline-first): only
-   the weights actually used (headings 600-800, body 400-600, mono 400-600). */
-@import "@fontsource/archivo/600.css";
-@import "@fontsource/archivo/700.css";
-@import "@fontsource/archivo/800.css";
-@import "@fontsource/hanken-grotesk/400.css";
-@import "@fontsource/hanken-grotesk/500.css";
-@import "@fontsource/hanken-grotesk/600.css";
+/* Self-hosted (no runtime network calls -- this app is offline-first). One
+   variable family for everything, plus a mono for paths, ids and logs. */
+@import "@fontsource-variable/rethink-sans/wght.css";
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
 
@@ -37,8 +32,16 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+/* A page's own name: the one large thing on it. */
+.main h1 {
+  font-size: var(--text-page);
+  letter-spacing: -0.01em;
+  line-height: 0.95;
 }
 
 button {
@@ -64,7 +67,7 @@ button {
 .cmdk__backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: color-mix(in oklab, var(--ink) 72%, transparent);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -72,39 +75,40 @@ button {
   z-index: 100;
 }
 
-/* --- app shell: a persistent, collapsible sidebar + independently
-   scrolling main content (not the page body -- the sidebar must stay put
-   on tabs taller than the viewport). --- */
+/* --- app shell: the workspace bar on top, the page, and the graphics card
+   along the bottom. Only the page scrolls. --- */
 
 .app {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;
-  background:
-    radial-gradient(1100px 480px at 82% -6%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 60%),
-    radial-gradient(900px 420px at 8% 4%, color-mix(in oklab, #5a82be 8%, transparent), transparent 55%),
-    var(--bg);
+  background: var(--bg);
 }
 
 .main {
   min-width: 0;
-  height: 100%;
+  min-height: 0;
   overflow-y: auto;
   /* A scrollbar that comes and goes with a page's height would shift the
      whole page by its width. */
   scrollbar-gutter: stable;
   /* The containing block for every `.visually-hidden` / screen-reader span
      in a page. Without it they were placed against the window, below and
-     beside the app, and gave the window its own scrollbars — 15px of width
-     that came and went with the section on screen. */
+     beside the app, and gave the window its own scrollbars. */
   position: relative;
-  padding: var(--space-5) var(--space-6) var(--space-6);
+  padding: var(--space-6);
   /* Every tab lives in its own always-mounted wrapper (App.tsx). Without a
      column here those wrappers are only as tall as their content, so a page
      that wants the full height — a chat, whose composer belongs at the bottom
      — collapsed upwards and put its input under the greeting instead. */
   display: flex;
   flex-direction: column;
+}
+
+/* Pages that paint to the edges and lay themselves out: Home and the studios. */
+.main[data-bleed="true"] {
+  padding: 0;
+  scrollbar-gutter: auto;
 }
 
 /* `1 0 auto`: at least the full height, and still free to grow with a long

@@ -301,6 +301,7 @@ export function DatasetStudio({ onTrainLora, onOpenCaptioners }: Props) {
 
   return (
     <section className="dataset">
+      <h1>Dataset</h1>
       <div className="card dataset__form-card">
         <h2>Dataset prep</h2>
         <p className="dataset__intro">

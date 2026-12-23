@@ -26,7 +26,7 @@ export const GETTING_STARTED_TOPICS: readonly HelpTopic[] = [
     id: "first-run",
     area: "getting-started",
     title: "First run: three steps",
-    summary: "Install a runtime, import a model, generate something — the Dashboard's checklist walks you through it and disappears when all three are done.",
+    summary: "Install a runtime, import a model, generate something — Home's checklist walks you through it and disappears when all three are done.",
     body: [
       {
         kind: "steps",
@@ -38,7 +38,7 @@ export const GETTING_STARTED_TOPICS: readonly HelpTopic[] = [
       },
       {
         kind: "p",
-        text: "The Dashboard's \"Get set up\" card ticks each step off as it happens and hides itself once all three are done (or when you dismiss it — it never comes back).",
+        text: "Home's \"Get set up\" card ticks each step off as it happens and hides itself once all three are done (or when you dismiss it — it never comes back).",
       },
     ],
   },
@@ -51,7 +51,7 @@ export const GETTING_STARTED_TOPICS: readonly HelpTopic[] = [
       {
         kind: "list",
         items: [
-          "Dashboard — GPU, RAM and disk meters, what is loaded right now, the queue, recent activity.",
+          "Home — a door to each thing AIWM can do; below it GPU, RAM and disk meters, what is loaded right now, the queue, recent activity.",
           "Chat — conversations with a local chat model; personas; /image, /video and /edit inside a conversation; documents attached to a chat.",
           "Image — text-to-image and image editing with SDXL, FLUX.1 and FLUX.2 [klein]; LoRA stacks; Hi-res fix; upscaling.",
           "Video — text-to-video and image-to-video with Wan 2.2 or LTX-Video; upscaling.",
@@ -91,7 +91,7 @@ export const GETTING_STARTED_TOPICS: readonly HelpTopic[] = [
       },
       {
         kind: "p",
-        text: "A model that does not fit the card at all (its weights alone exceed the usable VRAM) is refused outright rather than queued forever — the message says so and suggests a smaller quant. Other applications holding VRAM (a browser, a game) count too; \"Unload\" on the Dashboard frees what AIWM itself holds.",
+        text: "A model that does not fit the card at all (its weights alone exceed the usable VRAM) is refused outright rather than queued forever — the message says so and suggests a smaller quant. Other applications holding VRAM (a browser, a game) count too; \"Unload\" on Home frees what AIWM itself holds.",
       },
     ],
   },

@@ -5,6 +5,7 @@ import { AssemblySection } from "./AssemblySection";
 import { CharacterSheet } from "./CharacterSheet";
 import { CharactersSection } from "./CharactersSection";
 import { StoryPicker } from "./StoryPicker";
+import { Poster } from "../../components/Poster";
 import "./stories.css";
 import { TimelineSection } from "./TimelineSection";
 import { WorldSection } from "./WorldSection";
@@ -87,11 +88,9 @@ export function Stories() {
       </header>
 
       {!story ? (
-        <div className="card stories__empty">
-          <p className="muted">
-            Pick a story above, or create one, to start building its cast, world, and timeline.
-          </p>
-        </div>
+        <Poster art="stories" title="Tell a story">
+          <p>Pick a story above, or create one, to start building its cast, world, and timeline.</p>
+        </Poster>
       ) : (
         <div className="stories__layout">
           <SectionNav sections={SECTIONS} activeId={section} onChange={(id) => setSection(id as SectionId)} ariaLabel="Story Studio sections" />

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { HelpHint } from "../../components/HelpHint";
 import { Meter } from "../../components/Meter";
 import {
@@ -14,6 +14,8 @@ import type { Studio } from "./use-studio";
 type Props = {
   studio: Studio;
   kind: "image" | "video";
+  /** Fills the stage while there is nothing to show yet. */
+  empty: ReactNode;
   /** What a render in progress says when ComfyUI names no step of its own. */
   waitingText?: string | null;
   /** A second line under it, about how long this takes. */
@@ -24,12 +26,14 @@ type Props = {
   actions?: (job: Job) => ReactNode;
 };
 
-/** The Result panel: the selected job's output or state, what it was made
- *  with, and what can be done with it. */
-export function JobResult({ studio, kind, waitingText, patience, details, actions }: Props) {
+/** The stage: the selected job's output or state, what can be done with it,
+ *  and -- on demand -- what it was made with. */
+export function JobResult({ studio, kind, empty, waitingText, patience, details, actions }: Props) {
   const upscaleId = useId();
+  const detailsId = useId();
+  const [hasDetails, setHasDetails] = useState(false);
   const job = studio.selected;
-  if (!job) return <p className="muted">Fill in a prompt and hit Generate.</p>;
+  if (!job) return empty;
 
   const isUpscale = job.job_type === "upscale";
   const isRunning = !isFinished(job);
@@ -39,6 +43,10 @@ export function JobResult({ studio, kind, waitingText, patience, details, action
 
   return (
     <div className="result">
+      {kind === "image" && isCompleted && studio.port !== null && (
+        // The picture again, blurred, so its colours reach the stage's edges.
+        <img className="result__glow" src={jobOutputUrl(studio.port, job.id)} alt="" />
+      )}
       <div className="result__canvas" data-state={job.state}>
         <Canvas job={job} kind={kind} port={studio.port}>
           {isUpscale ? "upscaling…" : step}
@@ -48,8 +56,19 @@ export function JobResult({ studio, kind, waitingText, patience, details, action
       {isRunning && live?.steps_total != null && (
         <Meter label="Rendering" value={live.step ?? 0} max={live.steps_total} unit="steps" />
       )}
-      <dl className="result__meta">{isUpscale ? <UpscaleDetails job={job} /> : details(job)}</dl>
+      <dl id={detailsId} className="result__meta" hidden={!hasDetails}>
+        {isUpscale ? <UpscaleDetails job={job} /> : details(job)}
+      </dl>
       <div className="result__actions">
+        <button
+          type="button"
+          className="btn btn--sm"
+          aria-expanded={hasDetails}
+          aria-controls={detailsId}
+          onClick={() => setHasDetails(!hasDetails)}
+        >
+          Details
+        </button>
         {isCompleted && !isUpscale && (
           <>
             <button

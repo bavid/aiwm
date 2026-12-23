@@ -68,8 +68,6 @@
 
 /* A word in front of a path, so a row never opens with a bare `E:\…`. */
 .prof__caption {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   font-size: 0.68rem;
   color: var(--faint);
 }

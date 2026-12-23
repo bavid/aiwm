@@ -8,6 +8,7 @@ import { ChatTurn } from "./ChatTurn";
 import { DocumentsBar } from "./DocumentsBar";
 import { PersonaControls } from "./personas/PersonaControls";
 import { useConversation } from "./use-conversation";
+import { Poster } from "../../components/Poster";
 import "./chat.css";
 
 export function Chat() {
@@ -117,21 +118,20 @@ export function Chat() {
         <DocumentsBar sessionId={sessionId} />
         <div className="chat__log" ref={logRef}>
           {turns.length === 0 && (
-            <div className="chat__empty">
-              <p>Ask anything. A chat model is picked automatically.</p>
-              <p className="muted">
+            <Poster art="chat" title="Ask anything">
+              <p>
                 Try <code>/image a bay at dawn</code> or <code>/video a paper boat in the rain</code>{" "}
                 to generate media without leaving the conversation.
               </p>
               {!llamaReady && (
-                <p className="muted">llama.cpp is not set up yet — open Diagnostics to install it.</p>
+                <p>llama.cpp is not set up yet — open Diagnostics to install it.</p>
               )}
               {llamaReady && models && !hasChatModel && (
-                <p className="muted">
+                <p>
                   No model has the “chat” role — import a .gguf on the Models tab.
                 </p>
               )}
-            </div>
+            </Poster>
           )}
           {turns.map((t) => (
             <ChatTurn

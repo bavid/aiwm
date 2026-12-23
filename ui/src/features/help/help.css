@@ -13,10 +13,6 @@
   margin-bottom: var(--space-4);
 }
 
-.help__head h2 {
-  margin: 0;
-}
-
 .help__search {
   display: flex;
   align-items: center;
@@ -50,7 +46,7 @@
 
 .help__body {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: var(--space-5);
 }
 
@@ -124,8 +120,6 @@
 .help__qa dt {
   color: var(--muted);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding-top: 0.2em;
 }
 

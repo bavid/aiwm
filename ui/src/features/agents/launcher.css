@@ -57,8 +57,6 @@
 
 .launcher__facts dt {
   color: var(--faint);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   font-size: 0.68rem;
   align-self: center;
 }

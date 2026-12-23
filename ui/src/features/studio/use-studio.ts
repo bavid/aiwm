@@ -70,7 +70,7 @@ export function useStudio(capability: Capability, pollMs: number) {
     setDetail(null);
   };
 
-  /** Submits a job and turns the Result panel over to it. */
+  /** Submits a job and puts it on the stage. */
   const start = async (job: Parameters<typeof submitJob>[0]) => {
     setError(null);
     try {

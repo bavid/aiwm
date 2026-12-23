@@ -18,13 +18,16 @@ type Entry = {
  *  tab). Pure client-side filtering over data the polling hooks already have
  *  in memory -- no new endpoints. */
 export function CommandPalette({
+  isOpen: open,
+  onOpenChange: setOpen,
   onNavigate,
   onOpenHelp,
 }: {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
   onNavigate: (view: ViewId) => void;
   onOpenHelp: OpenHelp;
 }) {
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,14 +39,14 @@ export function CommandPalette({
       const isCombo = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k";
       if (isCombo) {
         e.preventDefault();
-        setOpen((o) => !o);
+        setOpen(!open);
       } else if (e.key === "Escape" && open) {
         setOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, setOpen]);
 
   useEffect(() => {
     if (open) {

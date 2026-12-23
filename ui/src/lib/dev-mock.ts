@@ -1792,7 +1792,7 @@ const FEATURED_MOCK: AnyRecord[] = [
 
 const TELEMETRY: AnyRecord = {
   captured_at_ms: Date.now(),
-  gpu: { state: "available", name: "NVIDIA RTX 4080 SUPER", vram_total_mb: 16376, vram_used_mb: 2100, vram_free_mb: 14276, utilization_pct: 3, temperature_c: 41, processes: [] },
+  gpu: { state: "available", name: "NVIDIA RTX 4080 SUPER", vram_total_mb: 16376, vram_used_mb: 7400, vram_free_mb: 8976, utilization_pct: 3, temperature_c: 41, processes: [] },
   host: { ram_total_mb: 32000, ram_used_mb: 14200, cpu_total_pct: 8, cpu_per_core_pct: [] },
 };
 

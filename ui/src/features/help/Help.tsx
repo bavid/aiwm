@@ -215,7 +215,7 @@ export function Help({ focus, onFocusConsumed }: Props) {
   return (
     <div className="help">
       <header className="help__head">
-        <h2>Help</h2>
+        <h1>Help</h1>
         <div className="help__search">
           <label htmlFor={searchId} className="visually-hidden">
             Search the help

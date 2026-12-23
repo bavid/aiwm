@@ -16,8 +16,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@fontsource/archivo": "^5.3.0",
-    "@fontsource/hanken-grotesk": "^5.3.0",
+    "@fontsource-variable/rethink-sans": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-dialog": "^2.7.3",

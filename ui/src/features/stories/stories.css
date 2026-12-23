@@ -7,7 +7,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 1400px;
 }
 
 .stories__toolbar {
@@ -15,20 +14,20 @@
   justify-content: flex-start;
 }
 
-.stories__empty {
-  max-width: 640px;
-}
-
 .stories__layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
   transition: grid-template-columns var(--dur) var(--ease);
 }
 
 .stories[data-drawer-open="true"] .stories__layout {
-  grid-template-columns: 200px minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.stories__layout > .section-nav {
+  grid-column: 1 / -1;
 }
 
 .stories__main {
@@ -442,8 +441,6 @@
 .char-sheet__body h4,
 .char-sheet__section h4 {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
   margin-bottom: 2px;
 }

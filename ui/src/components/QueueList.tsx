@@ -14,7 +14,7 @@ interface QueueListProps {
 /** Every non-terminal job of this tab's type (queued/running/blocked), across
  *  every session -- so a job started from a different session, or left
  *  waiting behind another tab's work, doesn't just disappear from view. Click
- *  a row to load it into the Result panel below. */
+ *  a row to load it into the page's result. */
 export function QueueList({
   jobType,
   jobs,

@@ -17,6 +17,7 @@ import {
 } from "../../lib/ipc";
 import type { NarrateEngine } from "../../lib/prompt-assistant";
 import { humanize } from "../../lib/errors";
+import { Poster } from "../../components/Poster";
 import "./voice.css";
 
 const DONE: JobState[] = ["completed", "failed", "cancelled"];
@@ -250,6 +251,7 @@ export function Voice() {
   if (!ready) {
     return (
       <div className="voice">
+        <h1>Voice</h1>
         <section className="card voice__empty">
           <h2>The narrator needs a voice model</h2>
           <p className="muted">
@@ -287,6 +289,7 @@ export function Voice() {
 
   return (
     <div className="voice">
+      <h1>Voice</h1>
       <section className="card voice__form">
         <header className="card__head">
           <h2>Narrator</h2>
@@ -571,7 +574,13 @@ function Result({
   cleaning?: boolean;
 }) {
   const cleanId = useId();
-  if (!job) return <p className="muted">Write a line and hit Preview.</p>;
+  if (!job) {
+    return (
+      <Poster art="voice" title="Give it a voice">
+        <p>Write a line and hit Preview.</p>
+      </Poster>
+    );
+  }
 
   const running = !DONE.includes(job.state);
   const finished = job.state === "completed";

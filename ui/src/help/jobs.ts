@@ -19,7 +19,7 @@ const SETTINGS: readonly HelpSetting[] = [
     what: "All, Active (queued, scheduled, blocked, preparing, running, post), Completed, Failed or Cancelled.",
     why: "\"What is still waiting?\" and \"what went wrong?\" are the two questions this tab answers.",
     effect: "Filters the table. Active includes blocked jobs — the ones waiting for VRAM.",
-    benefit: "One click to the failures, with their error text in the Dashboard's Recent activity.",
+    benefit: "One click to the failures, with their error text in Home's Recent activity.",
   },
   {
     key: "cancel",

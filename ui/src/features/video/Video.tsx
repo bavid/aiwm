@@ -3,6 +3,8 @@ import { HelpHint } from "../../components/HelpHint";
 import type { SessionSidebarLabels } from "../../components/SessionSidebar";
 import type { Job, JobEvent, VideoParams } from "../../lib/ipc";
 import { Detail, JobResult, SeedDetail } from "../studio/JobResult";
+import { EmptyStage } from "../studio/EmptyStage";
+import type { PanelId } from "../studio/panel-context";
 import { StudioPage } from "../studio/StudioPage";
 import { paramsOf } from "../studio/studio-params";
 import { useStudio } from "../studio/use-studio";
@@ -23,6 +25,7 @@ export function VideoStudio() {
   const studio = useStudio("video", POLL_MS);
   // Shared by both halves: a result can lend the form its seed.
   const [seed, setSeed] = useState("");
+  const [openPanel, setOpenPanel] = useState<PanelId | null>(null);
 
   return (
     <StudioPage
@@ -30,11 +33,21 @@ export function VideoStudio() {
       kind="video"
       labels={SESSION_LABELS}
       sessionsHint={(id) => <HelpHint area="video" setting="sessions" describes={id} />}
-      form={<VideoForm studio={studio} seed={seed} onSeedChange={setSeed} />}
+      sourceLabel="Start frame"
+      openPanel={openPanel}
+      onOpenPanel={setOpenPanel}
+      form={
+        <VideoForm
+          studio={studio}
+          seed={seed}
+          onSeedChange={setSeed}
+        />
+      }
       result={
         <JobResult
           studio={studio}
           kind="video"
+          empty={<EmptyStage kind="video" />}
           waitingText={latestProgress(studio.selectedEvents)}
           patience={
             studio.selected?.job_type === "upscale"

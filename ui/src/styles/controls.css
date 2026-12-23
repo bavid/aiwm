@@ -12,12 +12,12 @@
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--surface-2);
   color: var(--text);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -27,11 +27,11 @@
 }
 
 .btn:hover:not(:disabled) {
-  border-color: var(--accent);
+  background: var(--border);
 }
 
 .btn:active:not(:disabled) {
-  background: color-mix(in oklab, var(--accent) 10%, transparent);
+  background: var(--border-soft);
 }
 
 .btn:disabled {
@@ -42,15 +42,15 @@
 /* The one thing a form or dialog is for. */
 .btn--primary {
   border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
+  background: var(--mode);
+  color: var(--mode-fg);
+  font-weight: 800;
 }
 
 .btn--primary:hover:not(:disabled),
 .btn--primary:active:not(:disabled) {
   border-color: transparent;
-  background: color-mix(in oklab, var(--accent) 85%, var(--text));
+  background: color-mix(in oklab, var(--mode) 82%, white);
 }
 
 .btn--primary[data-tone="danger"] {
@@ -83,11 +83,12 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--muted);
   font-size: var(--text-sm);
+  font-weight: 600;
   cursor: pointer;
   transition:
     color var(--dur) var(--ease),
@@ -109,14 +110,13 @@
 
 .chip[aria-pressed="true"],
 .chip[aria-expanded="true"] {
-  border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
-  color: var(--accent);
+  background: var(--mode);
+  color: var(--mode-fg);
 }
 
 .chip.chip--on {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--mode);
+  color: var(--mode-fg);
 }
 
 .btn:focus-visible,
@@ -235,7 +235,7 @@
 
 .card {
   padding: var(--space-5);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -252,7 +252,7 @@
 }
 
 .card__head h2 {
-  font-size: var(--text-md);
+  font-size: var(--text-xl);
 }
 
 .card__sub {

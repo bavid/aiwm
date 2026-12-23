@@ -171,7 +171,7 @@ export function Training({ pendingDatasetId, onPendingDatasetConsumed, onTestLor
   return (
     <section className="training" aria-label="Training">
       <header className="training__head">
-        <h2>Training</h2>
+        <h1>Training</h1>
         <span className="training__status">{status ? status.detail : "…"}</span>
         <button type="button" className="training__new" onClick={openFreshForm} disabled={showForm}>
           New run

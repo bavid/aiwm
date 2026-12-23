@@ -5,7 +5,7 @@ export interface NavSection {
   label: string;
 }
 
-/** Left-docked page nav for a tab whose content used to be one long scroll
+/** The row of tabs above a page whose content used to be one long scroll
  *  (Settings, Models) -- pick a section instead of scrolling past everything
  *  else to find it. */
 export function SectionNav({

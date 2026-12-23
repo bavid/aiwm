@@ -209,7 +209,7 @@ const NETWORK_SETTINGS: readonly HelpSetting[] = [
     label: "Offline mode",
     what: "Blocks every outbound network call: model downloads, stack and captioner installs, runtime installs, Hugging Face and Civitai searches, the ranked search, upgrade and tool-update checks.",
     why: "A guarantee that nothing leaves the machine — and no surprise downloads.",
-    effect: "Applies instantly on Save. Every refused action says \"Offline mode is on\" where you pressed it; Discover shows its cached results with their age. The sidebar badge reads \"offline\".",
+    effect: "Applies instantly on Save. Every refused action says \"Offline mode is on\" where you pressed it; Discover shows its cached results with their age. The bar at the bottom reads \"offline mode\".",
     benefit: "Air-gap the app with one checkbox.",
     pitfalls: "Installs and downloads simply fail until you turn it off — the message tells you where.",
   },

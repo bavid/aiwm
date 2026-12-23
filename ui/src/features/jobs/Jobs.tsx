@@ -73,7 +73,7 @@ export function Jobs() {
   return (
     <section className="card card--wide jobspage">
       <header className="card__head">
-        <h2>Jobs</h2>
+        <h1>Jobs</h1>
         <span className="card__sub numeric">{filtered.length}</span>
       </header>
 

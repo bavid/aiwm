@@ -1,0 +1,134 @@
+/* The graphics card along the bottom (`CardBar.tsx`). */
+
+.cardbar {
+  display: grid;
+  grid-template-columns: minmax(130px, auto) minmax(0, 1fr) minmax(104px, auto);
+  align-items: center;
+  gap: var(--space-5);
+  padding: 10px var(--space-5);
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg);
+}
+
+.cardbar__name b,
+.cardbar__free b,
+.cardbar__block b {
+  display: block;
+  font-weight: 800;
+}
+
+.cardbar__name span,
+.cardbar__free span,
+.cardbar__reason {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.cardbar__free {
+  text-align: right;
+}
+
+.cardbar__free b[data-short="true"] {
+  color: var(--load-crit);
+}
+
+.cardbar__tank {
+  display: flex;
+  height: 46px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.cardbar__block {
+  --tone: var(--paper);
+  flex: none;
+  height: 100%;
+  container-type: inline-size;
+  padding: 5px 10px;
+  border-right: 2px solid var(--bg);
+  background: var(--tone);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cardbar__block b,
+.cardbar__block span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardbar__block span {
+  display: block;
+  font-size: var(--text-xs);
+}
+
+.cardbar__block:not([data-tone]) {
+  padding-inline: 5px;
+  background: #6b6078;
+  color: var(--paper);
+}
+
+[data-tone="image"] {
+  --tone: var(--tone-image);
+}
+[data-tone="chat"] {
+  --tone: var(--tone-chat);
+}
+[data-tone="video"] {
+  --tone: var(--tone-video);
+}
+[data-tone="voice"] {
+  --tone: var(--tone-voice);
+}
+
+/* In light mode paper on paper would vanish. */
+[data-tone="neutral"] {
+  --tone: color-mix(in oklab, var(--paper) 82%, var(--ink));
+}
+
+/* Too narrow for words: the number alone; the tooltip has the rest. */
+@container (max-width: 58px) {
+  .cardbar__block b {
+    display: none;
+  }
+
+  .cardbar__block span {
+    line-height: 36px;
+    text-overflow: clip;
+  }
+}
+
+@container (max-width: 40px) {
+  .cardbar__block span {
+    display: none;
+  }
+}
+
+/* Not loaded, only pointed at: striped, with the words on solid ground. */
+.cardbar__block[data-planned="true"] {
+  background: repeating-linear-gradient(115deg, var(--tone) 0 7px, transparent 7px 12px);
+}
+
+.cardbar__block[data-planned="true"] :is(b, span) {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 5px;
+  background: var(--tone);
+}
+
+@media (max-width: 860px) {
+  .cardbar {
+    grid-template-columns: 1fr auto;
+    gap: 6px var(--space-4);
+  }
+
+  .cardbar__tank {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+}

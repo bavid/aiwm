@@ -6,15 +6,10 @@ import { cancelJob, unloadModel, type Job, type JobState, type RuntimeStatus } f
 import { formatGiB, toGB, toGiB } from "../../lib/units";
 import { humanize } from "../../lib/errors";
 import { type ViewId } from "../../shell/views";
+import { HomeTiles } from "./HomeTiles";
 import "./dashboard.css";
 
 const CANCELLABLE: JobState[] = ["queued", "scheduled", "blocked", "preparing", "running"];
-const CAPABILITIES: { key: string; label: string; hint: string; tab: ViewId }[] = [
-  { key: "chat", label: "Chat", hint: "ready", tab: "chat" },
-  { key: "image", label: "Generate Image", hint: "ready", tab: "image" },
-  { key: "video", label: "Generate Video", hint: "ready", tab: "video" },
-  { key: "code", label: "Coding", hint: "agents", tab: "agents" },
-];
 
 // Memory (MiB from the core) reads as GiB; the store volume as decimal GB —
 // the app-wide convention in lib/units.
@@ -74,133 +69,118 @@ export function Dashboard({ onNavigate }: { onNavigate: (view: ViewId) => void }
   }, [jobs]);
 
   return (
-    <div className="dash">
-      <SetupChecklist runtimes={runtimes} models={models} jobs={jobs} onNavigate={onNavigate} />
+    <div className="home">
+      <h1 className="visually-hidden">Home</h1>
+      <HomeTiles runtimes={runtimes} models={models} jobs={jobs} onNavigate={onNavigate} />
+      <div className="dash">
+        <SetupChecklist runtimes={runtimes} models={models} jobs={jobs} onNavigate={onNavigate} />
 
-      <section className="card card--wide" aria-labelledby="do-h">
-        <header className="card__head">
-          <h2 id="do-h">What do you want to do?</h2>
-        </header>
-        <div className="capabilities">
-          {CAPABILITIES.map((c) => (
-            <button
-              key={c.key}
-              className="capability"
-              type="button"
-              onClick={() => onNavigate(c.tab)}
-            >
-              <span className="capability__label">{c.label}</span>
-              <span className="capability__hint">{c.hint}</span>
-            </button>
-          ))}
-        </div>
-      </section>
+        <section className="card card--gpu" aria-labelledby="gpu-h">
+          <header className="card__head">
+            <h2 id="gpu-h">GPU</h2>
+            {gpu?.state === "available" && <span className="card__sub">{gpu.name}</span>}
+          </header>
 
-      <section className="card card--gpu" aria-labelledby="gpu-h">
-        <header className="card__head">
-          <h2 id="gpu-h">GPU</h2>
-          {gpu?.state === "available" && <span className="card__sub">{gpu.name}</span>}
-        </header>
-
-        {gpu?.state === "available" ? (
-          <>
-            <Meter
-              label="VRAM"
-              value={gpu.vram_used_mb}
-              max={gpu.vram_total_mb}
-              unit="GiB"
-              format={gib}
-            />
-            <div className="stat-row">
-              <Stat label="Utilization" value={`${gpu.utilization_pct}%`} />
-              <Stat label="Temperature" value={`${gpu.temperature_c}°C`} />
-              <Stat
-                label="Budget"
-                value={about ? formatGiB(about.vram_budget_mb) : "…"}
+          {gpu?.state === "available" ? (
+            <>
+              <Meter
+                label="VRAM"
+                value={gpu.vram_used_mb}
+                max={gpu.vram_total_mb}
+                unit="GiB"
+                format={gib}
               />
-            </div>
-          </>
-        ) : (
-          <p className="muted">
-            {gpu?.state === "unavailable"
-              ? `GPU telemetry unavailable — ${gpu.reason}`
-              : error
-                ? "GPU telemetry unavailable"
-                : "Reading GPU…"}
-          </p>
-        )}
-      </section>
-
-      <section className="card" aria-labelledby="host-h">
-        <header className="card__head">
-          <h2 id="host-h">Host</h2>
-        </header>
-        {host ? (
-          <>
-            <Meter
-              label="RAM"
-              value={host.ram_used_mb}
-              max={host.ram_total_mb}
-              unit="GiB"
-              format={gib}
-            />
-            <div style={{ height: "var(--space-4)" }} />
-            <Meter label="CPU" value={host.cpu_total_pct} max={100} format={(v) => `${v}%`} />
-            {storage && storage.volume_total_bytes && (
-              <>
-                <div style={{ height: "var(--space-4)" }} />
-                <Meter
-                  label="Model store"
-                  value={storage.volume_total_bytes - (storage.volume_free_bytes ?? 0)}
-                  max={storage.volume_total_bytes}
-                  unit="GB"
-                  format={gbFromBytes}
+              <div className="stat-row">
+                <Stat label="Utilization" value={`${gpu.utilization_pct}%`} />
+                <Stat label="Temperature" value={`${gpu.temperature_c}°C`} />
+                <Stat
+                  label="Budget"
+                  value={about ? formatGiB(about.vram_budget_mb) : "…"}
                 />
-              </>
-            )}
-          </>
-        ) : (
-          <p className="muted">Reading host…</p>
-        )}
-      </section>
+              </div>
+            </>
+          ) : (
+            <p className="muted">
+              {gpu?.state === "unavailable"
+                ? `GPU telemetry unavailable — ${gpu.reason}`
+                : error
+                  ? "GPU telemetry unavailable"
+                  : "Reading GPU…"}
+            </p>
+          )}
+        </section>
 
-      <section className="card card--wide" aria-labelledby="resident-h">
-        <header className="card__head">
-          <h2 id="resident-h">Resident right now</h2>
-          <span className="card__sub numeric">{runtimes?.length ?? 0} runtimes</span>
-        </header>
-        <ResidentList runtimes={runtimes} modelName={modelName} onUnloaded={refetchRuntimes} />
-      </section>
+        <section className="card" aria-labelledby="host-h">
+          <header className="card__head">
+            <h2 id="host-h">Host</h2>
+          </header>
+          {host ? (
+            <>
+              <Meter
+                label="RAM"
+                value={host.ram_used_mb}
+                max={host.ram_total_mb}
+                unit="GiB"
+                format={gib}
+              />
+              <div style={{ height: "var(--space-4)" }} />
+              <Meter label="CPU" value={host.cpu_total_pct} max={100} format={(v) => `${v}%`} />
+              {storage && storage.volume_total_bytes && (
+                <>
+                  <div style={{ height: "var(--space-4)" }} />
+                  <Meter
+                    label="Model store"
+                    value={storage.volume_total_bytes - (storage.volume_free_bytes ?? 0)}
+                    max={storage.volume_total_bytes}
+                    unit="GB"
+                    format={gbFromBytes}
+                  />
+                </>
+              )}
+            </>
+          ) : (
+            <p className="muted">Reading host…</p>
+          )}
+        </section>
 
-      <section className="card card--wide" aria-labelledby="usage-h">
-        <header className="card__head">
-          <h2 id="usage-h">Usage, last 7 days</h2>
-          <span className="card__sub numeric">
-            {dailyCounts.reduce((sum, d) => sum + d.count, 0)} jobs
-          </span>
-        </header>
-        <UsageSparkline days={dailyCounts} />
-      </section>
+        <section className="card card--wide" aria-labelledby="resident-h">
+          <header className="card__head">
+            <h2 id="resident-h">Resident right now</h2>
+            <span className="card__sub numeric">{runtimes?.length ?? 0} runtimes</span>
+          </header>
+          <ResidentList runtimes={runtimes} modelName={modelName} onUnloaded={refetchRuntimes} />
+        </section>
 
-      <section className="card card--wide" aria-labelledby="jobs-h">
-        <header className="card__head">
-          <h2 id="jobs-h">Jobs</h2>
-          <span className="card__sub numeric">
-            {activeJob ? "1 running" : "idle"} · {queued} queued
-          </span>
-          <button type="button" className="dash__jobs-link" onClick={() => onNavigate("jobs")}>
-            View all →
-          </button>
-        </header>
-        <JobTable jobs={jobs} onCancelled={refetchJobs} />
-      </section>
+        <section className="card card--wide" aria-labelledby="usage-h">
+          <header className="card__head">
+            <h2 id="usage-h">Usage, last 7 days</h2>
+            <span className="card__sub numeric">
+              {dailyCounts.reduce((sum, d) => sum + d.count, 0)} jobs
+            </span>
+          </header>
+          <UsageSparkline days={dailyCounts} />
+        </section>
 
-      <section className="card card--wide" aria-labelledby="activity-h">
-        <header className="card__head">
-          <h2 id="activity-h">Recent activity</h2>
-        </header>
-        <ActivityFeed jobs={recentActivity} modelName={modelName} />
-      </section>
+        <section className="card card--wide" aria-labelledby="jobs-h">
+          <header className="card__head">
+            <h2 id="jobs-h">Jobs</h2>
+            <span className="card__sub numeric">
+              {activeJob ? "1 running" : "idle"} · {queued} queued
+            </span>
+            <button type="button" className="dash__jobs-link" onClick={() => onNavigate("jobs")}>
+              View all →
+            </button>
+          </header>
+          <JobTable jobs={jobs} onCancelled={refetchJobs} />
+        </section>
+
+        <section className="card card--wide" aria-labelledby="activity-h">
+          <header className="card__head">
+            <h2 id="activity-h">Recent activity</h2>
+          </header>
+          <ActivityFeed jobs={recentActivity} modelName={modelName} />
+        </section>
+      </div>
     </div>
   );
 }

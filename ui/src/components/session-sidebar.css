@@ -1,28 +1,7 @@
-/* The shared session list (components/SessionSidebar.tsx) plus the
-   two-column page it docks into. The Chat tab keeps its own `.chat-page`
-   copy of that layout (components/chat-session-sidebar.css) because its
-   conversation column owns the full window height; Image and Video use the
-   `.session-page` classes below and simply grow with their gallery. */
+/* The shared session list (components/SessionSidebar.tsx): a column beside the
+   chat, or the contents of a studio drawer. */
 
-.session-page {
-  display: flex;
-  gap: var(--space-4);
-}
-
-/* The session list plus the `?` hint under it, as one column. The rule that
-   divides the two columns sits on this wrapper rather than on the list, so it
-   runs the whole height of a studio page (which is as tall as its gallery)
-   while the list itself stays at the top, next to the form. */
-.session-page__sidebar {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  min-height: 0;
-  padding-right: var(--space-4);
-  border-right: 1px solid var(--border);
-}
-
-.session-page__sidebar .session-sidebar {
+.session-sidebar {
   padding-right: 0;
   border-right: none;
 }
@@ -187,22 +166,8 @@
   color: var(--text);
 }
 
-/* Narrow window: the same breakpoint the studios fold their two columns at
-   (features/image/image.css). Scoped to `.session-page`, so the Chat tab's
-   own column keeps its full-height sidebar. */
-@media (max-width: 860px) {
-  .session-page {
-    flex-direction: column;
-  }
-
-  .session-page__sidebar {
-    padding-right: 0;
-    padding-bottom: var(--space-2);
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .session-page__sidebar .session-sidebar {
-    width: auto;
-  }
+.studio__panel .session-sidebar {
+  width: auto;
+  padding-right: 0;
+  border-right: none;
 }

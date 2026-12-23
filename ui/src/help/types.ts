@@ -31,7 +31,7 @@ export type HelpArea =
 
 export const HELP_AREA_LABEL: Record<HelpArea, string> = {
   "getting-started": "Getting started",
-  dashboard: "Dashboard",
+  dashboard: "Home",
   chat: "Chat",
   image: "Image",
   video: "Video",
