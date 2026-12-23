@@ -1,11 +1,12 @@
 //! The loopback HTTP + WebSocket transport. Routes are thin wrappers over
-//! [`super::handlers`]; the server binds `127.0.0.1` only (ADR-008).
+//! [`super::handlers`]; the server binds `127.0.0.1` unless told otherwise
+//! (ADR-008), and [`super::web::guard`] checks every request.
 
 use std::sync::Arc;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{Path, Query, State};
-use axum::http::{HeaderMap, Method, StatusCode};
+use axum::extract::{DefaultBodyLimit, Path, Query, State};
+use axum::http::{HeaderMap, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post, put};
 use axum::{Json, Router};
@@ -22,15 +23,37 @@ use super::dto::{
     SetTokenDto, StartRunDto, StoryBodyDto, SubmitJobDto, UpdateDatasetDto, UpdateDatasetFrameDto,
 };
 use super::handlers;
+use super::uploads::{import_from_file, upload};
+use super::web::{guard, Access, Pages, WebOptions};
 use crate::db::JobFilter;
 
+mod doc_models;
 mod packages;
 use crate::orchestrator::JobState;
 use crate::{App, CoreError};
 
 type AppState = State<Arc<App>>;
 
-pub fn router(app: Arc<App>) -> Router {
+/// Every route, behind the access check, plus the interface itself when
+/// `web` names a folder that holds it.
+pub(super) fn router(app: Arc<App>, web: &WebOptions) -> crate::Result<Router> {
+    let pages = match &web.ui_dir {
+        Some(dir) => Pages::read(dir)?,
+        None => Pages::default(),
+    };
+    let pages = Arc::new(pages);
+    Ok(routes(app)
+        .fallback(move |method: Method, uri: Uri| {
+            let pages = pages.clone();
+            async move { pages.serve(&method, uri.path()).await }
+        })
+        .layer(axum::middleware::from_fn_with_state(
+            Arc::new(Access::new(web)),
+            guard,
+        )))
+}
+
+fn routes(app: Arc<App>) -> Router {
     Router::new()
         .route("/about", get(about))
         .route("/telemetry", get(telemetry))
@@ -258,16 +281,25 @@ pub fn router(app: Arc<App>) -> Router {
                 .delete(stop_external_launch),
         )
         .route("/export", get(export_backup))
-        .route("/import", post(import_backup))
+        .route(
+            "/import",
+            post(import_backup).layer(DefaultBodyLimit::max(handlers::MAX_BACKUP_BYTES)),
+        )
+        .route("/import/file", post(import_from_file))
+        .route(
+            "/uploads/{name}",
+            post(upload).layer(DefaultBodyLimit::disable()),
+        )
         .route("/logs", get(logs))
         .route("/ws", get(ws_upgrade))
         .route("/ws/jobs/{id}", get(job_progress_ws))
+        .merge(doc_models::routes())
         .with_state(app)
 }
 
 // --- error mapping ------------------------------------------------------------
 
-struct ApiError(CoreError);
+pub(super) struct ApiError(CoreError);
 
 impl From<CoreError> for ApiError {
     fn from(e: CoreError) -> Self {
@@ -1418,14 +1450,14 @@ async fn lora_lineage(
 /// A minimal JSON error body, shaped like [`ApiError`]'s, for the hand-rolled
 /// responses below that need a status `ApiError`'s `CoreError` mapping
 /// doesn't have (401 unauthenticated, 503 no model loaded).
-fn error_response(status: StatusCode, message: impl Into<String>) -> Response {
+pub(super) fn error_response(status: StatusCode, message: impl Into<String>) -> Response {
     (status, Json(serde_json::json!({ "error": message.into() }))).into_response()
 }
 
 /// Constant-time equality — the bearer token is a secret compared on every
 /// proxied request, so this avoids leaking its value through response-time
 /// timing differences.
-fn token_matches(provided: &str, expected: &str) -> bool {
+pub(super) fn token_matches(provided: &str, expected: &str) -> bool {
     let (p, e) = (provided.as_bytes(), expected.as_bytes());
     p.len() == e.len() && p.iter().zip(e).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
 }
@@ -1484,6 +1516,13 @@ async fn local_api_proxy(
         .and_then(|v| v.strip_prefix("Bearer "));
     if !provided.is_some_and(|p| token_matches(p, &expected_token)) {
         return error_response(StatusCode::UNAUTHORIZED, "missing or invalid bearer token");
+    }
+    // `..` would leave `/v1` and reach the engine's other routes.
+    if path
+        .split(['/', '\\'])
+        .any(|part| matches!(part, "." | ".."))
+    {
+        return error_response(StatusCode::BAD_REQUEST, "invalid path");
     }
     if app.llama.base_url().is_none() {
         return error_response(
@@ -1620,7 +1659,7 @@ async fn agent_runtimes(State(app): AppState) -> Json<Vec<super::dto::AgentRunti
 async fn registry_search(
     State(app): AppState,
     Query(params): Query<super::dto::RegistrySearchDto>,
-) -> Result<Json<crate::registry::Fetched<Vec<crate::registry::RemoteModel>>>, ApiError> {
+) -> Result<Json<crate::registry::Fetched<Vec<crate::api::dto::RegistryHitDto>>>, ApiError> {
     Ok(Json(handlers::registry_search(&app, params).await?))
 }
 

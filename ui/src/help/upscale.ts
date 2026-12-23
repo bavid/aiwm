@@ -11,7 +11,7 @@ const SETTINGS: readonly HelpSetting[] = [
     label: "Upscale",
     what: "Sends a finished image or clip through NVIDIA's RTX Video Super Resolution node in ComfyUI and saves the result as a new job.",
     why: "A one-megapixel render or a 480p clip is fine to judge and small to store; the keeper deserves more pixels.",
-    effect: "A new job of type \"upscale\" is queued with the source job as its input; the defaults on the Rust side are 2× and ULTRA quality, so there is nothing to fill in. It runs through the same scheduler as a render (VRAM slot, queue), not in place — the Result card switches to it and shows \"upscaling…\". The source stays untouched; the output is a new file in the generated-media folder.",
+    effect: "A new job of type \"upscale\" is queued with the source job as its input; the defaults on the Rust side are 2× and ULTRA quality, so there is nothing to fill in. It runs through the same scheduler as a render (VRAM slot, queue), not in place — the stage switches to it and shows \"upscaling…\". The source stays untouched; the output is a new file in the generated-media folder.",
     benefit: "Twice the resolution of the picture or clip you already like, in one click.",
     pitfalls: "The button is offered on completed image and video jobs, not on an upscale result itself. A longer clip takes a while. The node is part of the managed ComfyUI install; an installation from before the feature reports \"Node 'RTXVideoSuperResolution' not found\" until the node pack is installed again.",
     measured: "2026-09-15: a real 256×256 SDXL image upscaled 2× through the core's API came back as a 512×512 PNG (294 KB), no error.",
@@ -50,7 +50,7 @@ export const UPSCALE_TOPICS: readonly HelpTopic[] = [
         kind: "steps",
         items: [
           "On the Image or Video tab, select a completed result (from the gallery, the queue or right after it finishes).",
-          "Press Upscale. The Result card switches to the new job.",
+          "Press Upscale. The stage switches to the new job.",
           "Wait: an image is quick; a clip is processed frame by frame and takes a while.",
           "Download the result, or delete it — the original is still there.",
         ],

@@ -1,0 +1,142 @@
+/* The Home tiles. They fill the window; the machine's state starts below. */
+
+.tiles {
+  display: grid;
+  flex: none;
+  /* Fills the page area: the window less the top bar and the card bar, and
+     less a strip that shows there is more below. */
+  height: calc(100vh - 56px - 67px - 56px);
+  min-height: 440px;
+  grid-template-columns: 1.55fr 1fr 1fr 1fr;
+  grid-template-rows: 1.15fr 1fr;
+}
+
+.home-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 22px;
+  border: none;
+  background: var(--tile);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.home-tile[data-tile="image"] {
+  --tile: var(--tone-image);
+  grid-row: 1 / 3;
+}
+.home-tile[data-tile="chat"] {
+  --tile: var(--tone-chat);
+  grid-column: 2 / 4;
+}
+.home-tile[data-tile="video"] {
+  --tile: var(--tone-video);
+}
+.home-tile[data-tile="voice"] {
+  --tile: var(--tone-voice);
+}
+.home-tile[data-tile="stories"] {
+  --tile: var(--tone-stories);
+}
+.home-tile[data-tile="train"] {
+  --tile: var(--tone-train);
+}
+
+.home-tile svg {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 52%;
+  transition: transform 600ms var(--ease);
+}
+
+.home-tile[data-tile="image"] svg {
+  height: 100%;
+}
+
+.home-tile[data-tile="chat"] svg {
+  left: auto;
+  width: 58%;
+  height: 88%;
+}
+
+.home-tile:hover svg {
+  transform: scale(1.05);
+}
+
+.home-tile:active {
+  filter: brightness(0.94);
+}
+
+.home-tile:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: -8px;
+}
+
+.home-tile__name,
+.home-tile__text {
+  position: relative;
+}
+
+.home-tile__name {
+  font-size: clamp(2.25rem, 4.7vw, 5.25rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+}
+
+.home-tile[data-tile="image"] .home-tile__name {
+  font-size: clamp(4.5rem, 11.5vw, 12.25rem);
+  line-height: 0.88;
+}
+
+.home-tile__text {
+  max-width: 25ch;
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* These two have their picture behind the words' usual place. */
+.home-tile:is([data-tile="image"], [data-tile="chat"]) .home-tile__text {
+  margin-top: auto;
+}
+
+.home-tile[data-tile="image"] .home-tile__text {
+  color: var(--paper);
+}
+
+.home-tile[data-tile="chat"] .home-tile__text {
+  max-width: min(21ch, 40%);
+}
+
+@media (max-width: 860px) {
+  .tiles {
+    height: auto;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: 190px;
+  }
+
+  .home-tile[data-tile="image"],
+  .home-tile[data-tile="chat"] {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-tile svg {
+    transition: none;
+  }
+
+  .home-tile:hover svg {
+    transform: none;
+  }
+}

@@ -2,11 +2,7 @@
 //! a real child process (spawned via `cmd.exe /C`, matching how the real
 //! `coli.cmd` launcher must be run on Windows), real `RuntimeSupervisor`,
 //! real loopback HTTP.
-//!
-//! Windows only — that is the production target and where process supervision
-//! (Job Objects) actually matters; `cargo test` elsewhere just skips this file.
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::{Path, PathBuf};

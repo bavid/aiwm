@@ -7,8 +7,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 1400px;
-  margin: 0 auto;
 }
 
 .stories__toolbar {
@@ -16,20 +14,20 @@
   justify-content: flex-start;
 }
 
-.stories__empty {
-  max-width: 640px;
-}
-
 .stories__layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
   transition: grid-template-columns var(--dur) var(--ease);
 }
 
 .stories[data-drawer-open="true"] .stories__layout {
-  grid-template-columns: 200px minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.stories__layout > .section-nav {
+  grid-column: 1 / -1;
 }
 
 .stories__main {
@@ -195,38 +193,6 @@
   margin-top: var(--space-1);
 }
 
-.inline-form__actions button {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.inline-form__actions button:first-child {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-color: transparent;
-  font-weight: 600;
-}
-
-.inline-form__actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: var(--text-xs);
-}
-
 .chip button {
   border: none;
   background: transparent;
@@ -384,22 +350,6 @@
   margin-top: var(--space-2);
 }
 
-.tile__actions button,
-.tile__delete {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.tile__delete:hover {
-  color: var(--load-crit);
-  border-color: color-mix(in oklab, var(--load-crit) 40%, var(--border));
-}
-
 /* --- job-backed image (portrait / reference / scene image) --- */
 
 .job-image {
@@ -491,8 +441,6 @@
 .char-sheet__body h4,
 .char-sheet__section h4 {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
   margin-bottom: 2px;
 }
@@ -513,20 +461,6 @@
 .char-sheet__edit-actions {
   display: flex;
   gap: var(--space-2);
-}
-
-.char-sheet__edit-actions button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  cursor: pointer;
-}
-
-.char-sheet__edit-actions button:first-child {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-color: transparent;
 }
 
 .char-sheet__section {
@@ -597,14 +531,6 @@
   background: var(--surface-2);
   color: var(--text);
   font-size: var(--text-sm);
-}
-
-.char-sheet__add-row button {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  cursor: pointer;
 }
 
 .char-sheet__delete {
@@ -753,15 +679,6 @@
   gap: var(--space-2);
 }
 
-.scene-card__head-actions button {
-  padding: 2px var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
 .scene-card__stage {
   position: relative;
   border-radius: var(--radius-sm);
@@ -802,15 +719,6 @@
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-}
-
-.scene-card__image-actions > button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  cursor: pointer;
-  font-size: var(--text-sm);
 }
 
 .scene-card__alternates {

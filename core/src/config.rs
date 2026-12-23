@@ -9,11 +9,15 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::paths::AppPaths;
-use crate::{CoreError, Result};
+use crate::{CoreError, Edition, Result};
 
 /// Default model store. Overridable via `config.toml` or `AIWM_STORE_PATH`
 /// (ADR-012: `E:\AI\models`, ~1.5 TB free).
-pub const DEFAULT_STORE_PATH: &str = r"E:\AI\models";
+pub const DEFAULT_STORE_PATH: &str = if cfg!(windows) {
+    r"E:\AI\models"
+} else {
+    "/srv/aiwm/models"
+};
 /// Loopback port for the core HTTP/WS API (WP-6). Bound to `127.0.0.1` only.
 pub const DEFAULT_API_PORT: u16 = 48160;
 pub const DEFAULT_LOG_FILTER: &str = "info,aiwm_core=debug,aiwm_cored=info";
@@ -79,17 +83,33 @@ pub struct CivitaiConfig {
 }
 
 /// Which of the two hosts to talk to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CivitaiFrontDoor {
-    /// `civitai.com` — the safe-for-work front door. The default.
-    #[default]
+    /// `civitai.com` — the safe-for-work front door. The only one of the
+    /// Business edition.
     Com,
     /// `civitai.red` — Civitai's own domain that also carries adult models.
     Red,
 }
 
+impl Default for CivitaiFrontDoor {
+    fn default() -> Self {
+        Self::Red.for_edition(Edition::BUILT)
+    }
+}
+
 impl CivitaiFrontDoor {
+    /// The door actually used: whatever a config file says, the Business
+    /// edition stays on `civitai.com`.
+    pub fn for_edition(self, edition: Edition) -> Self {
+        if edition.allows_adult() {
+            self
+        } else {
+            Self::Com
+        }
+    }
+
     /// The base URL for this front door, without a trailing slash.
     pub fn base_url(self) -> &'static str {
         match self {
@@ -471,13 +491,13 @@ mod tests {
         let paths = AppPaths::rooted(tmp.path());
         std::fs::write(
             paths.config_file(),
-            "store_path = 'D:\\\\models'\ncore_api_port = 5555\noffline_mode = true\nlog_filter = 'warn'\n",
+            "store_path = 'D:/models'\ncore_api_port = 5555\noffline_mode = true\nlog_filter = 'warn'\n",
         )
         .unwrap();
 
         let cfg = Config::load(&paths).unwrap();
 
-        assert_eq!(cfg.store_path, PathBuf::from("D:\\models"));
+        assert_eq!(cfg.store_path, PathBuf::from("D:/models"));
         assert_eq!(cfg.core_api_port, 5555);
         assert!(cfg.offline_mode);
         assert_eq!(cfg.log_filter, "warn");
@@ -750,17 +770,25 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let paths = AppPaths::rooted(tmp.path());
         std::fs::create_dir_all(paths.root()).unwrap();
-        std::fs::write(paths.config_file(), "store_path = 'E:\\\\AI\\\\models'\n").unwrap();
+        std::fs::write(paths.config_file(), "store_path = 'E:/AI/models'\n").unwrap();
 
         let cfg = Config::read_from(&paths).unwrap();
 
-        assert_eq!(cfg.store_path, PathBuf::from(r"E:\AI\models"));
+        assert_eq!(cfg.store_path, PathBuf::from("E:/AI/models"));
     }
 
     #[test]
     fn the_front_door_defaults_to_the_safe_for_work_one_and_maps_to_its_host() {
-        assert_eq!(CivitaiFrontDoor::default(), CivitaiFrontDoor::Com);
-        assert_eq!(Config::default().civitai.front_door, CivitaiFrontDoor::Com);
+        let default = CivitaiFrontDoor::Red.for_edition(Edition::BUILT);
+        assert_eq!(Config::default().civitai.front_door, default);
+        assert_eq!(
+            CivitaiFrontDoor::Red.for_edition(Edition::Business),
+            CivitaiFrontDoor::Com
+        );
+        assert_eq!(
+            CivitaiFrontDoor::Red.for_edition(Edition::Nsfw),
+            CivitaiFrontDoor::Red
+        );
         assert_eq!(CivitaiFrontDoor::Com.base_url(), "https://civitai.com");
         assert_eq!(CivitaiFrontDoor::Red.base_url(), "https://civitai.red");
         // No trailing slash: `CivitaiSource` joins paths onto this verbatim.
@@ -801,7 +829,7 @@ mod tests {
 
         let cfg = Config::read_from(&paths).unwrap();
 
-        assert_eq!(cfg.civitai.front_door, CivitaiFrontDoor::Com);
+        assert_eq!(cfg.civitai.front_door, CivitaiFrontDoor::default());
     }
 
     #[test]

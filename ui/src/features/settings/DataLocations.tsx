@@ -157,7 +157,7 @@ export function DataLocations({
         </p>
         <button
           type="button"
-          className="loc-btn loc-btn--refresh"
+          className="btn btn--sm"
           disabled={report.isLoading}
           onClick={report.refresh}
         >
@@ -165,7 +165,7 @@ export function DataLocations({
         </button>
       </div>
       {report.error && (
-        <p className="settings__err" role="alert">
+        <p className="error-text" role="alert">
           Could not measure the folders: {report.error}
         </p>
       )}
@@ -193,7 +193,7 @@ export function DataLocations({
         })}
       </ul>
       {revealError && (
-        <p className="settings__err" role="alert">
+        <p className="error-text" role="alert">
           {revealError}
         </p>
       )}
@@ -255,7 +255,7 @@ function LocationRow({
         <code className="loc__path">{path}</code>
         <button
           type="button"
-          className="loc-btn"
+          className="btn btn--sm"
           disabled={!exists}
           aria-label={`Open folder: ${label}`}
           aria-describedby={exists ? undefined : `${inputId}-missing`}
@@ -288,7 +288,7 @@ function LocationRow({
           />
           <button
             type="button"
-            className="loc-btn"
+            className="btn btn--sm"
             aria-label={`Choose… folder for ${label}`}
             onClick={picker.pick}
           >
@@ -297,7 +297,7 @@ function LocationRow({
           {canReset && (
             <button
               type="button"
-              className="loc-btn"
+              className="btn btn--sm"
               aria-label={`Reset to default: ${label}`}
               onClick={() => onChange("")}
             >
@@ -307,7 +307,7 @@ function LocationRow({
         </div>
       )}
       {picker.error && (
-        <p className="settings__err" role="alert">
+        <p className="error-text" role="alert">
           {picker.error}
         </p>
       )}

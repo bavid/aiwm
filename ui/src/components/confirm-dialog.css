@@ -79,30 +79,11 @@
   margin-top: var(--space-5);
 }
 
-.confirm__go {
-  padding: var(--space-1) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.confirm__go[data-tone="danger"] {
-  background: var(--load-crit);
-  color: var(--surface);
-}
-
-.confirm__go:disabled,
 .confirm__actions .chip:disabled {
   opacity: 0.55;
   cursor: progress;
 }
 
-.confirm__go:focus-visible,
 .confirm__actions .chip:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

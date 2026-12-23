@@ -1,4 +1,5 @@
 import type { DatasetFrame } from "../../lib/ipc";
+import { humanize } from "../../lib/errors";
 
 /** The two columns of the curation board. */
 export type ColumnId = "keep" | "discard";
@@ -44,7 +45,7 @@ export const filesLabel = (count: number): string =>
  *  active training run, …) are written for the curator, so they are shown as
  *  they are — without the `Error: ` prefix `String(error)` would add. */
 export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return humanize(error);
 }
 
 /** `text` without a trailing full stop, so it can be followed by our own

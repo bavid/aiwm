@@ -530,7 +530,8 @@ mod tests {
             node_body: Option<Vec<u8>>,
             rtx_body: Option<Vec<u8>>,
         ) -> Self {
-            let uv_zip = make_zip(&[("uv.exe", b"MZ uv")]);
+            let uv = if cfg!(windows) { "uv.exe" } else { "uv" };
+            let uv_zip = make_zip(&[(uv, b"MZ uv")]);
             let src_zip = src_body.unwrap_or_else(|| {
                 make_zip(&[
                     ("ComfyUI-0.34.0/main.py", b"# comfy"),

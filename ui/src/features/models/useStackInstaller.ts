@@ -68,17 +68,8 @@ export function useStackInstaller(
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [starting, setStarting] = useState<ReadonlySet<string>>(new Set());
   const startingRef = useRef<Set<string>>(new Set());
-  /** Per starting stack, the download ids its click created or resumed and
-   *  the queue-snapshot count when the start resolved. */
-  const awaited = useRef<Map<string, { ids: ReadonlySet<string>; afterSnapshot: number }>>(
-    new Map(),
-  );
-  /** Counts queue snapshots (each poll result is a new array). */
-  const snapshots = useRef(0);
-
   const endStarting = useCallback((id: string) => {
     startingRef.current.delete(id);
-    awaited.current.delete(id);
     setStarting((prev) => withoutId(prev, id));
   }, []);
 
@@ -88,23 +79,6 @@ export function useStackInstaller(
     for (const s of stacks) map.set(s.id, stackProgress(s, downloads, models));
     return map;
   }, [stacks, downloads, models]);
-
-  // A click stays "starting" until the first queue snapshot fetched after the
-  // start resolved that contains every download it created or resumed —
-  // whatever their state, so a file that already failed shows its failure
-  // instead of "Starting…". A row can also be gone by then (cancelled,
-  // cleared from the history), so the second snapshot after the start ends
-  // it regardless.
-  useEffect(() => {
-    if (!downloads) return;
-    snapshots.current += 1;
-    const seen = new Set(downloads.map((d) => d.id));
-    for (const [stackId, { ids, afterSnapshot }] of awaited.current) {
-      const newer = snapshots.current - afterSnapshot;
-      if (newer < 1) continue;
-      if (newer >= 2 || [...ids].every((id) => seen.has(id))) endStarting(stackId);
-    }
-  }, [downloads, endStarting]);
 
   // The queue could not be read: no snapshot will confirm a start, so end
   // every "Starting…" and let the load error show instead.
@@ -138,28 +112,25 @@ export function useStackInstaller(
       startingRef.current.add(stack.id);
       setErrors((prev) => without(prev, stack.id));
       setStarting((prev) => new Set(prev).add(stack.id));
-      const ids = new Set<string>();
       try {
         for (const m of members) {
           if ((m.phase === "failed" || m.phase === "paused") && m.downloadId) {
             await resumeDownload(m.downloadId);
-            ids.add(m.downloadId);
           } else {
             // The core returns the already-active download when another tab
             // queued this file first — that counts as "already downloading".
-            const d = await enqueueDownload(knownModelDownload(m.member));
-            ids.add(d.id);
+            await enqueueDownload(knownModelDownload(m.member));
           }
         }
-        if (ids.size === 0) endStarting(stack.id);
-        else awaited.current.set(stack.id, { ids, afterSnapshot: snapshots.current });
+        // The click stays "starting" until the queue has been read once more:
+        // from then on the rows themselves say what is going on.
+        void refetchDownloads().then(() => endStarting(stack.id));
         return true;
       } catch (e) {
         endStarting(stack.id);
         setErrors((prev) => ({ ...prev, [stack.id]: installErrorText(e) }));
+        void refetchDownloads();
         return false;
-      } finally {
-        refetchDownloads();
       }
     },
     [endStarting, refetchDownloads],

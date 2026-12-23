@@ -16,6 +16,8 @@ import {
   type JobState,
 } from "../../lib/ipc";
 import type { NarrateEngine } from "../../lib/prompt-assistant";
+import { humanize } from "../../lib/errors";
+import { Poster } from "../../components/Poster";
 import "./voice.css";
 
 const DONE: JobState[] = ["completed", "failed", "cancelled"];
@@ -217,7 +219,7 @@ export function Voice() {
       setSelectedId(job.id);
       setDetail({ job, events: [] });
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -229,7 +231,7 @@ export function Voice() {
         setDetail(null);
       }
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : String(err));
+      setSendError(humanize(err));
     }
   };
 
@@ -240,7 +242,7 @@ export function Voice() {
       await cleanAudio(id);
       setCleanedVersions((v) => ({ ...v, [id]: (v[id] ?? 0) + 1 }));
     } catch (err) {
-      setCleanError(err instanceof Error ? err.message : String(err));
+      setCleanError(humanize(err));
     } finally {
       setCleaningId(null);
     }
@@ -249,6 +251,7 @@ export function Voice() {
   if (!ready) {
     return (
       <div className="voice">
+        <h1>Voice</h1>
         <section className="card voice__empty">
           <h2>The narrator needs a voice model</h2>
           <p className="muted">
@@ -286,6 +289,7 @@ export function Voice() {
 
   return (
     <div className="voice">
+      <h1>Voice</h1>
       <section className="card voice__form">
         <header className="card__head">
           <h2>Narrator</h2>
@@ -374,7 +378,7 @@ export function Voice() {
             preview();
           }}
         >
-          <label className="voiceform__field">
+          <label className="field">
             <span>Line to narrate</span>
             <textarea
               value={text}
@@ -387,7 +391,7 @@ export function Voice() {
 
           {engine === "kokoro" ? (
             <div className="voiceform__grid">
-              <div className="voiceform__field">
+              <div className="field">
                 <span>
                   <label htmlFor={voiceId}>Voice (advanced)</label>
                   <HelpHint area="voice" setting="voice-advanced" describes={voiceId} />
@@ -407,7 +411,7 @@ export function Voice() {
                   ))}
                 </select>
               </div>
-              <div className="voiceform__field">
+              <div className="field">
                 <span>
                   <label htmlFor={speedId}>Speed — {speed.toFixed(2)}×</label>
                   <HelpHint area="voice" setting="speed" describes={speedId} />
@@ -427,7 +431,7 @@ export function Voice() {
               </div>
             </div>
           ) : (
-            <div className="voiceform__field">
+            <div className="field">
               <span>
                 <label htmlFor={identityId}>Voice</label>
                 <HelpHint area="voice" setting="voice-identity" describes={identityId} />
@@ -445,7 +449,7 @@ export function Voice() {
                 </span>
               ) : (
                 <>
-                  <div className="voiceform__field">
+                  <div className="field">
                     <span>
                       <label htmlFor={narratorId}>Narrator identity (free text)</label>
                       <HelpHint area="voice" setting="narrator-identity" describes={narratorId} />
@@ -471,11 +475,11 @@ export function Voice() {
             </div>
           )}
 
-          <button type="submit" className="voiceform__go" disabled={!canGenerate}>
+          <button type="submit" className="btn btn--primary" disabled={!canGenerate}>
             {pendingId && !stuck ? "Narrating…" : "Preview"}
           </button>
         </form>
-        {sendError && <p className="voice__err">{sendError}</p>}
+        {sendError && <p className="error-text">{sendError}</p>}
       </section>
 
       <div className="voice__result">
@@ -505,7 +509,7 @@ export function Voice() {
             onClean={selected ? () => handleClean(selected.id) : undefined}
             cleaning={!!selected && cleaningId === selected.id}
           />
-          {cleanError && <p className="voice__err">{cleanError}</p>}
+          {cleanError && <p className="error-text">{cleanError}</p>}
         </section>
       </div>
 
@@ -570,7 +574,13 @@ function Result({
   cleaning?: boolean;
 }) {
   const cleanId = useId();
-  if (!job) return <p className="muted">Write a line and hit Preview.</p>;
+  if (!job) {
+    return (
+      <Poster art="voice" title="Give it a voice">
+        <p>Write a line and hit Preview.</p>
+      </Poster>
+    );
+  }
 
   const running = !DONE.includes(job.state);
   const finished = job.state === "completed";
@@ -592,7 +602,7 @@ function Result({
       </div>
       <div className="voiceresult__actions">
         {running && onCancel && (
-          <button type="button" className="voiceresult__cancel" onClick={onCancel}>
+          <button type="button" className="btn btn--sm" onClick={onCancel}>
             Stop
           </button>
         )}
@@ -601,7 +611,7 @@ function Result({
             <button
               id={cleanId}
               type="button"
-              className="voiceresult__cancel"
+              className="btn btn--sm"
               onClick={onClean}
               disabled={cleaning}
             >
@@ -611,7 +621,7 @@ function Result({
           </>
         )}
         {!running && onDelete && (
-          <button type="button" className="voiceresult__cancel" onClick={onDelete}>
+          <button type="button" className="btn btn--sm" onClick={onDelete}>
             Delete
           </button>
         )}

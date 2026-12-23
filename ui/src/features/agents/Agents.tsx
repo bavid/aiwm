@@ -9,6 +9,7 @@ import { ProfileList } from "./ProfileList";
 import { RuntimeCards } from "./RuntimeCards";
 import { SessionPanel } from "./SessionPanel";
 import { StartHere } from "./StartHere";
+import { humanize } from "../../lib/errors";
 import "./agents.css";
 
 /** The Agents tab, top to bottom: what the tab is, what still has to be set
@@ -45,7 +46,7 @@ export function AgentsWorkbench() {
       setActiveProfile(profile);
       setSessionId(session.id);
     } catch (err) {
-      setStartError(err instanceof Error ? err.message : String(err));
+      setStartError(humanize(err));
     }
   };
 
@@ -105,7 +106,7 @@ export function AgentsWorkbench() {
             onOpenChange={setFormOpen}
             onCreated={refetch}
           />
-          {startError && <p className="agents__err">{startError}</p>}
+          {startError && <p className="error-text">{startError}</p>}
         </section>
 
         <SessionPanel

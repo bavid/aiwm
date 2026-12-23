@@ -1,8 +1,10 @@
-//! RAII wrapper around a Windows Job Object with `KILL_ON_JOB_CLOSE`.
+//! RAII guard that ends every process it was given, and what those started.
 //!
-//! Assigned processes (and the children they spawn afterwards) are terminated
-//! when the last handle to the job closes — i.e. when this value drops. On
-//! non-Windows targets it is a no-op, since the production target is Windows.
+//! - **Windows:** a Job Object with `KILL_ON_JOB_CLOSE`, so the system itself
+//!   ends the processes when the last handle closes — even after a crash.
+//! - **Unix:** each child leads its own process group ([`lead_own_group`]), and
+//!   dropping the guard ends those groups. After a crash of AIWM itself nobody
+//!   does that; a container or systemd unit cleans up in that case.
 
 use crate::{CoreError, Result};
 
@@ -45,47 +47,77 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 mod imp {
-    use super::Result;
+    use std::sync::{Mutex, PoisonError};
 
-    #[derive(Debug)]
-    pub struct JobObject;
+    use rustix::process::{kill_process_group, Pid, Signal};
+
+    use super::{job_err, Result};
+
+    /// The process groups to end on drop.
+    #[derive(Debug, Default)]
+    pub struct JobObject {
+        groups: Mutex<Vec<Pid>>,
+    }
 
     impl JobObject {
         pub fn new() -> Result<Self> {
-            Ok(Self)
+            Ok(Self::default())
         }
-        pub fn assign_child(&self, _child: &tokio::process::Child) -> Result<()> {
+
+        pub fn assign_child(&self, child: &tokio::process::Child) -> Result<()> {
+            let pid = child
+                .id()
+                .and_then(|id| i32::try_from(id).ok().and_then(Pid::from_raw))
+                .ok_or_else(|| job_err("child process has no PID (already exited?)"))?;
+            self.groups
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(pid);
             Ok(())
+        }
+    }
+
+    impl Drop for JobObject {
+        fn drop(&mut self) {
+            let groups = self
+                .groups
+                .get_mut()
+                .unwrap_or_else(PoisonError::into_inner);
+            for group in groups.drain(..) {
+                // Already gone is the normal case after a clean stop.
+                let _ = kill_process_group(group, Signal::KILL);
+            }
         }
     }
 }
 
+/// Call before spawning a child that goes into a [`JobObject`]: on Unix it
+/// makes the child the leader of its own process group, so that everything it
+/// starts can be ended with it. Windows needs nothing.
+#[cfg_attr(windows, allow(clippy::needless_pass_by_ref_mut, unused_variables))]
+pub fn lead_own_group(cmd: &mut tokio::process::Command) {
+    #[cfg(unix)]
+    cmd.process_group(0);
+}
+
 pub use imp::JobObject;
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
     use std::time::Duration;
 
-    use super::JobObject;
-
-    fn pid_alive(pid: u32) -> bool {
-        // `tasklist` is always present on Windows.
-        let out = std::process::Command::new("tasklist")
-            .args(["/FI", &format!("PID eq {pid}"), "/NH"])
-            .output()
-            .expect("run tasklist");
-        String::from_utf8_lossy(&out.stdout).contains(&pid.to_string())
-    }
+    use super::{lead_own_group, JobObject};
+    use crate::runtime::test_process::{pid_alive, sleeper};
 
     #[tokio::test]
     async fn dropping_the_job_kills_assigned_processes() {
-        let child = tokio::process::Command::new("ping")
-            .args(["-n", "3600", "127.0.0.1"])
-            .stdout(std::process::Stdio::null())
-            .spawn()
-            .expect("spawn ping");
+        let (program, args) = sleeper();
+        let mut cmd = tokio::process::Command::new(program);
+        cmd.args(args).stdout(std::process::Stdio::null());
+        lead_own_group(&mut cmd);
+        let mut child = cmd.spawn().expect("spawn");
         let pid = child.id().expect("pid");
 
         let job = JobObject::new().unwrap();
@@ -93,16 +125,41 @@ mod tests {
         assert!(pid_alive(pid), "child should be running after assignment");
 
         drop(job);
-        // Leak the Child handle so std doesn't reap it; the job kill is what we test.
-        std::mem::forget(child);
+        tokio::time::timeout(Duration::from_secs(5), child.wait())
+            .await
+            .expect("the child survived the job closing")
+            .unwrap();
+    }
 
-        // KILL_ON_JOB_CLOSE is effectively immediate; allow scheduling slack.
-        for _ in 0..40 {
-            if !pid_alive(pid) {
+    /// The point of the group: a grandchild must not outlive the job either.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn dropping_the_job_kills_grandchildren() {
+        use tokio::io::{AsyncBufReadExt as _, BufReader};
+
+        let mut cmd = tokio::process::Command::new("sh");
+        cmd.args(["-c", "sleep 3600 & echo $!; wait"])
+            .stdout(std::process::Stdio::piped());
+        lead_own_group(&mut cmd);
+        let mut child = cmd.spawn().unwrap();
+        let mut line = String::new();
+        BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut line)
+            .await
+            .unwrap();
+        let grandchild: u32 = line.trim().parse().unwrap();
+        let job = JobObject::new().unwrap();
+        job.assign_child(&child).unwrap();
+        assert!(pid_alive(grandchild));
+
+        drop(job);
+        let _ = child.wait().await;
+        for _ in 0..100 {
+            if !pid_alive(grandchild) {
                 return;
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        panic!("child {pid} survived the job object closing");
+        panic!("the grandchild survived");
     }
 }

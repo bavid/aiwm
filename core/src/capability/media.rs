@@ -514,7 +514,7 @@ mod tests {
             .insert(NewModel {
                 name: "Add Detail XL".into(),
                 format: "safetensors".into(),
-                file_path: "E:\\AI\\models\\image\\loras\\add-detail-xl.safetensors".into(),
+                file_path: "E:/AI/models/image/loras/add-detail-xl.safetensors".into(),
                 size_bytes: 1,
                 source: "manual".into(),
                 roles: vec!["lora".into()],
@@ -607,18 +607,18 @@ mod tests {
     async fn media_kind_classifies_a_bare_path_by_extension_and_defaults_to_image() {
         let db = crate::db::Database::connect_in_memory().await.unwrap();
         assert_eq!(
-            media_kind(&db, "C:\\clips\\a.mp4").await.unwrap(),
+            media_kind(&db, "C:/clips/a.mp4").await.unwrap(),
             MediaKind::Video
         );
         assert_eq!(
-            media_kind(&db, "C:\\shots\\a.png").await.unwrap(),
+            media_kind(&db, "C:/shots/a.png").await.unwrap(),
             MediaKind::Image
         );
         // An unrecognized extension (or none) falls back to image rather than
         // erroring here -- the actual stage_image/stage_video call still
         // rejects it with a clear "must be a ... " message.
         assert_eq!(
-            media_kind(&db, "C:\\mystery\\a.bin").await.unwrap(),
+            media_kind(&db, "C:/mystery/a.bin").await.unwrap(),
             MediaKind::Image
         );
     }

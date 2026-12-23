@@ -14,6 +14,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [lints]
 workspace = true
 
+[features]
+business = ["aiwm-core/business"]
+
 [build-dependencies]
 tauri-build = { version = "2.6", features = [] }
 

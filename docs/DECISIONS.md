@@ -224,7 +224,11 @@ Portal), alle Daten lokal.
 
 ## ADR-011 — Lizenz: privat, keine kommerzielle Nutzung
 
-**Status:** Entschieden (Projektinhaber, Entscheidung F).
+**Status:** Abgelöst am 13.10.2026 – der Projektinhaber gibt AIWM frei für alle: **MIT-Lizenz** (siehe `LICENSE`).
+Abhängigkeiten geprüft: Rust-Crates permissiv, nur einige MPL-2.0-Crates aus dem Tauri-Baum (dateiweises Copyleft,
+mit MIT verträglich); GPL-Runtimes wie ComfyUI laufen weiter als separate Prozesse.
+
+**Ursprünglicher Status:** Entschieden (Projektinhaber, Entscheidung F).
 
 **Entscheidung:** Das Tool ist ein privates Projekt ohne kommerzielle Nutzung.
 Keine Veröffentlichung als Open-Source-Produkt geplant. Quellcode-Repo bleibt
@@ -1084,6 +1088,81 @@ braucht keine Windows-Profil-Roaming-Semantik.
 
 ---
 
+## ADR-027 — Linux und Docker: der Core liefert die Oberfläche an den Browser
+
+**Status:** angenommen (2026-12-23)
+
+**Kontext:** AIWM lief nur als Tauri-App unter Windows. Gewünscht ist Betrieb
+unter Linux und per Docker, dort oft ohne Desktop.
+
+**Entscheidung:** `aiwm-cored` liefert mit `AIWM_WEB_DIR` die gebaute Oberfläche
+selbst aus. Dieselbe UI spricht dann HTTP statt Tauri-IPC
+(`ui/src/lib/transport.ts`, Routentabelle in `web-routes.ts`; ein Test prüft,
+dass jeder Befehl eine Route hat). Dateien aus dem Browser gehen über
+`POST /uploads/{name}` in den Datenordner, danach gilt überall wieder ein Pfad.
+
+Der Zugriffsschutz (`core/src/api/web.rs`) gilt immer: fremder `Host` oder
+`Origin` wird abgelehnt. Im Browser-Betrieb ist ein Passwort Pflicht, auch auf
+Loopback: Ein Proxy auf demselben Rechner oder ein Nachbar-Container sieht für
+den Core aus wie ein lokaler Browser. `/v1` behält seine eigene Token-Prüfung.
+
+**Alternativen:** Tauri unter Linux (braucht einen Desktop, hilft Docker nicht);
+eigener Web-Server vor dem Core (zweiter Prozess, dieselben Routen doppelt).
+
+**Konsequenzen:**
+- (+) Eine Oberfläche, ein Core, kein zweiter Codepfad für Funktionen.
+- (−) Neue Befehle brauchen eine HTTP-Route und einen Eintrag in der Tabelle.
+- (−) Keine eigene Verschlüsselung: fürs LAN ein Proxy mit HTTPS davor.
+- llama.cpp ist unter Linux auf eine neuere Version gepinnt als unter Windows,
+  weil es für die ältere kein CUDA-Paket für Linux gibt.
+
+---
+
+## ADR-028: Zwei Versionen, NSFW und Business
+
+**Status:** akzeptiert (2026-12-23)
+
+**Kontext:** AIWM soll es als Version mit allem (Civitai Red ausdrücklich
+eingeschlossen) und als Version für Firmen geben.
+
+**Entscheidung:** Ein Quellcode, die Version legt das Cargo-Feature `business`
+beim Bauen fest (`core/src/edition.rs`). Durchgesetzt wird sie im Core an drei
+Stellen: `Registry` (Suche, Details, Vorschaubilder), `CivitaiFrontDoor` und
+`DownloadManager`. Die Oberfläche blendet nur aus, was der Core ohnehin
+ablehnt. Übersicht: [EDITIONS.md](EDITIONS.md).
+
+**Alternativen:** Schalter in den Einstellungen (jeder kann ihn umlegen); zwei
+Repositories oder Branches (laufen auseinander).
+
+**Konsequenzen:**
+- (+) Eine Business-Version lässt sich nicht per Einstellung umschalten.
+- (−) Erkannt wird nur, was Quelle oder Anbieter gekennzeichnet haben; Eingaben,
+  Ergebnisse und importierte Dateien prüft sie nicht.
+- Neue Installationen der NSFW-Version starten mit `civitai.red`; „Show NSFW"
+  bleibt aus, bis man es anhakt, und wird dann gemerkt.
+
+---
+
+## ADR-029 — Eigene Dokument-Modelle: Text statt Bild, fertiges Modell statt Adapter
+
+**Entscheidung:** AIWM liest den Text im PDF (keine Scans), hält llama.cpp per
+JSON-Schema an die Felder einer Vorlage und trainiert mit den bestätigten Werten
+ein kleines Qwen3. Die trainierten Gewichte ersetzen die passenden in einer Kopie
+der offiziellen Q8_0-Datei. Jedes fünfte Dokument bleibt immer zum Testen zurück.
+
+**Begründung:** Digitale Rechnungen enthalten Text; ein Textmodell ist kleiner,
+schneller und mit wenigen Beispielen trainierbar. Ein ganzes GGUF braucht keinen
+Umwandler, und die Bibliothek behandelt es wie jedes andere Modell.
+
+**Konsequenzen:**
+- (+) Nutzt Trainer, Warteschlange und Bibliothek, die es schon gibt.
+- (−) Jedes trainierte Modell ist so groß wie sein Basismodell (2 bis 4 GB).
+- (−) Scans brauchen später eine Texterkennung.
+- Die XRechnung wird aus geprüften Werten geschrieben; die amtliche Prüfung
+  (KoSIT) macht der Anwender selbst, siehe [DOCUMENT_MODELS.md](DOCUMENT_MODELS.md).
+
+---
+
 ## Offene Entscheidungen
 
 | # | Frage | Status |
@@ -1091,7 +1170,7 @@ braucht keine Windows-Profil-Roaming-Semantik.
 | A | Primäre LLM-Runtime | ✅ llama.cpp (ADR-006) |
 | B | Manage-first ohne freie Env-Konfiguration | ✅ Ja (ADR-002) |
 | C | UI-Sprache | ✅ Default: Englisch, i18n-fähig |
-| D | Netzwerk-Exposure | ✅ nur Loopback (ADR-008) |
+| D | Netzwerk-Exposure | ✅ nur Loopback (ADR-008), im Browser per Passwort weiter (ADR-027) |
 | E | Agent-Runtimes | ✅ Hermes Agent + OpenCode (ADR-010) |
 | F | Tool-Lizenz | ✅ privat, non-commercial (ADR-011) |
 | G | SSD-Kapazität / Store-Pfad | ✅ `E:\AI\models`, ~1,5 TB frei (ADR-012) |

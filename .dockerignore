@@ -1,0 +1,18 @@
+# Only what the Dockerfile copies; everything else stays out of the build.
+*
+!Cargo.toml
+!Cargo.lock
+!core
+!src-tauri
+!ui
+!sidecar
+**/target
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env*
+**/*.db*
+src-tauri/gen

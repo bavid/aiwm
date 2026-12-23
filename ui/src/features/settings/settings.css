@@ -2,19 +2,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 920px;
-  margin: 0 auto;
   padding-bottom: calc(var(--space-6) * 2);
-}
-
-.settings__head h1 {
-  font-size: var(--text-xl);
-  margin-bottom: var(--space-1);
 }
 
 .settings-body {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: var(--space-5);
 }
 
@@ -27,7 +20,6 @@
 }
 
 .settings__head code,
-.set-field code,
 .set-toggle code {
   font-family: var(--font-mono);
   font-size: 0.9em;
@@ -47,59 +39,6 @@
   margin-bottom: var(--space-3);
 }
 
-.set-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-/* The field's caption: plain text, or a `<label for>` beside its `?` hint. */
-.set-field > span {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-
-.set-field > span > label {
-  cursor: default;
-}
-
-.set-field input,
-.set-field select {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
-.set-field select {
-  font-family: var(--font-sans);
-}
-
-.set-field--inline {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.set-field--inline > span {
-  flex: 1;
-}
-
-.set-field--inline input {
-  width: 8rem;
-  text-align: right;
-}
-
-.set-field input:focus-visible,
-.set-field select:focus-visible,
 .segmented__opt:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -165,22 +104,6 @@
   align-items: center;
   gap: var(--space-3);
   margin: var(--space-2) 0;
-}
-
-.backup-btn {
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity var(--dur) var(--ease);
-}
-
-.backup-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .backup-path {
@@ -254,28 +177,18 @@
 
 .settings__save {
   margin-left: auto;
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity var(--dur) var(--ease);
 }
 
-.settings__save:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.set-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .settings__ok {
   color: var(--load-ok);
-  font-size: var(--text-sm);
-}
-
-.settings__err {
-  color: var(--load-crit);
   font-size: var(--text-sm);
 }
 
@@ -285,27 +198,6 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-2);
-}
-
-.set-cleanup__go {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color var(--dur) var(--ease), opacity var(--dur) var(--ease);
-}
-
-.set-cleanup__go:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.set-cleanup__go:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 /* --- data locations --------------------------------------------------- */
@@ -484,8 +376,6 @@
 .loc__edit-label {
   color: var(--muted);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .loc__edit input {
@@ -499,8 +389,7 @@
   font-size: var(--text-xs);
 }
 
-.loc__edit input:focus-visible,
-.loc-btn:focus-visible {
+.loc__edit input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -510,41 +399,6 @@
   color: var(--accent);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
-}
-
-.loc-btn {
-  flex: none;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color var(--dur) var(--ease),
-    border-color var(--dur) var(--ease),
-    background var(--dur) var(--ease);
-}
-
-.loc-btn:hover:not(:disabled) {
-  color: var(--text);
-  border-color: var(--accent);
-}
-
-.loc-btn:active:not(:disabled) {
-  background: color-mix(in oklab, var(--accent) 10%, transparent);
-}
-
-.loc-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.loc-btn--refresh {
-  font-weight: 600;
-  color: var(--text);
 }
 
 @media (max-width: 640px) {

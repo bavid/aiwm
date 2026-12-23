@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Persona, PersonaBody } from "../../../lib/ipc";
 import { PERSONA_TEMPLATES } from "./persona-templates";
+import { humanize } from "../../../lib/errors";
+import { useConfirm } from "../../../lib/use-confirm";
 
 /** The core's own limits (`core::persona::validate`), mirrored here so the
  *  form can say what is wrong before a round-trip. The server still decides:
@@ -40,6 +42,7 @@ export function PersonaManager({
   onDelete: (id: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const confirm = useConfirm();
   const titleId = useId();
   const iconLabelId = useId();
   const iconInputId = useId();
@@ -74,10 +77,17 @@ export function PersonaManager({
     form.icon !== baseline.icon ||
     form.system_prompt !== baseline.system_prompt;
 
-  const requestClose = useCallback(() => {
-    if (dirty && !window.confirm("Discard the unsaved changes to this persona?")) return;
-    onClose();
-  }, [dirty, onClose]);
+  const requestClose = useCallback(async () => {
+    const mayClose =
+      !dirty ||
+      (await confirm({
+        title: "Discard the unsaved changes?",
+        body: "This persona has edits that were not saved.",
+        confirmLabel: "Discard changes",
+        tone: "danger",
+      }));
+    if (mayClose) onClose();
+  }, [confirm, dirty, onClose]);
 
   useEffect(() => {
     nameRef.current?.focus();
@@ -105,6 +115,8 @@ export function PersonaManager({
   // it is worse than no dialog at all for anyone not using a mouse.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // A confirmation on top of this one handles its own keys.
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         requestClose();
@@ -171,7 +183,7 @@ export function PersonaManager({
       setEditingId(null);
       setShowErrors(false);
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : String(err));
+      setServerError(humanize(err));
     } finally {
       setBusy(false);
     }
@@ -188,7 +200,7 @@ export function PersonaManager({
       if (editingId === id) startNew();
       else setFocusAfterDelete({ id, index });
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : String(err));
+      setServerError(humanize(err));
     } finally {
       setBusy(false);
     }
@@ -213,7 +225,7 @@ export function PersonaManager({
       >
         <div className="persona-manager__head">
           <h2 id={titleId}>Personas</h2>
-          <button type="button" className="persona-manager__close" onClick={requestClose}>
+          <button type="button" className="btn btn--sm" onClick={requestClose}>
             Close
           </button>
         </div>
@@ -253,7 +265,7 @@ export function PersonaManager({
                     >
                       Delete
                     </button>
-                    <button type="button" onClick={() => setConfirmId(null)}>
+                    <button type="button" className="btn btn--sm" onClick={() => setConfirmId(null)}>
                       Cancel
                     </button>
                   </div>
@@ -261,6 +273,7 @@ export function PersonaManager({
                   <div className="persona-row__actions">
                     <button
                       type="button"
+                      className="btn btn--sm"
                       data-edit=""
                       aria-label={`Edit ${p.name}`}
                       onClick={() => edit(p)}
@@ -269,6 +282,7 @@ export function PersonaManager({
                     </button>
                     <button
                       type="button"
+                      className="btn btn--sm"
                       aria-label={`Delete ${p.name}`}
                       onClick={() => setConfirmId(p.id)}
                     >
@@ -351,12 +365,12 @@ export function PersonaManager({
               </div>
             </div>
             {showIconError && (
-              <p className="persona-form__err" id={iconErrorId}>
+              <p className="error-text" id={iconErrorId}>
                 {errors.icon}
               </p>
             )}
             {showNameError && (
-              <p className="persona-form__err" id={nameErrorId}>
+              <p className="error-text" id={nameErrorId}>
                 {errors.name}
               </p>
             )}
@@ -380,7 +394,7 @@ export function PersonaManager({
               />
             </div>
             {showPromptError && (
-              <p className="persona-form__err" id={promptErrorId}>
+              <p className="error-text" id={promptErrorId}>
                 {errors.system_prompt}
               </p>
             )}
@@ -390,18 +404,18 @@ export function PersonaManager({
             </p>
 
             {serverError && (
-              <p className="persona-form__err" role="alert">
+              <p className="error-text" role="alert">
                 {serverError}
               </p>
             )}
 
             <div className="persona-form__actions">
               {editingId && (
-                <button type="button" onClick={startNew}>
+                <button type="button" className="btn btn--sm" onClick={startNew}>
                   New persona
                 </button>
               )}
-              <button type="submit" className="persona-form__save" disabled={busy}>
+              <button type="submit" className="btn btn--primary" disabled={busy}>
                 {busy ? "Saving…" : editingId ? "Save changes" : "Create persona"}
               </button>
             </div>

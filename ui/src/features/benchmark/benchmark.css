@@ -7,12 +7,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 1000px;
-  margin: 0 auto;
-}
-
-.bench__head h1 {
-  font-size: var(--text-xl);
 }
 
 .bench__note {
@@ -25,12 +19,6 @@
 
 .bench h2 {
   font-size: var(--text-md);
-}
-
-.bench__err {
-  margin: 0;
-  color: var(--load-crit);
-  font-size: var(--text-sm);
 }
 
 /* Read by screen readers, never shown: the explanation a `title=` tooltip
@@ -114,43 +102,6 @@
   gap: var(--space-3);
 }
 
-.bench__field {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-/* The field's caption: a `<label for>` beside its `?` hint. */
-.bench__field > span {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.bench__field select,
-.bench__field input {
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-}
-
-.bench__field select:focus-visible,
-.bench__field input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 .bench__suite {
   display: flex;
   flex-direction: column;
@@ -218,22 +169,6 @@
   gap: var(--space-3);
 }
 
-.bench__go {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.bench__go:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.bench__go:focus-visible,
 .bench__actions .chip:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -411,8 +346,6 @@
 .bench__stats dt {
   color: var(--muted);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .bench__stats dd {
@@ -446,8 +379,6 @@
   color: var(--muted);
   font-weight: 500;
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border);
 }
@@ -476,8 +407,6 @@
   border-radius: 4px;
   color: var(--load-warn);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* --- comparison bars --------------------------------------------------- */

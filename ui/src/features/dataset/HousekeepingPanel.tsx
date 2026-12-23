@@ -274,7 +274,7 @@ export function HousekeepingPanel({
             Open folder
           </button>
           {revealError && (
-            <p className="dataset__err housekeeping__location-err" role="alert">
+            <p className="error-text housekeeping__location-err" role="alert">
               {revealError}
             </p>
           )}
@@ -372,7 +372,7 @@ export function HousekeepingPanel({
       >
         {result && (
           <>
-            <p className={result.kind === "error" ? "dataset__err" : "dataset__done"}>
+            <p className={result.kind === "error" ? "error-text" : "dataset__done"}>
               {result.text}
             </p>
             {result.skipped && <SkippedFiles files={result.skipped} />}

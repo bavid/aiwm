@@ -284,6 +284,17 @@ impl<'a> JobRepo<'a> {
         row.map(Job::try_from).transpose()
     }
 
+    /// Every job that is waiting or running.
+    pub async fn active(&self) -> Result<Vec<Job>> {
+        let rows: Vec<JobRow> = sqlx::query_as(AssertSqlSafe(format!(
+            "SELECT {SELECT_COLS} FROM jobs
+             WHERE state NOT IN ('completed', 'failed', 'cancelled')"
+        )))
+        .fetch_all(self.pool)
+        .await?;
+        rows.into_iter().map(Job::try_from).collect()
+    }
+
     /// Move a job to `next`, validating the transition first, and record an event.
     pub async fn set_state(&self, id: &str, next: JobState, patch: JobPatch) -> Result<()> {
         let current = self

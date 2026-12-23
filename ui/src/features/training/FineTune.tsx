@@ -78,7 +78,7 @@ export function FineTune({ value, onChange, errors, preset, lockedRank }: Props)
           const isLocked = field === "rank" && lockedRank !== null;
           const describedBy = error ? errorId : isLocked ? noteId : undefined;
           return (
-            <div className="datasetform__field" key={field}>
+            <div className="field" key={field}>
               <span>
                 <label htmlFor={fieldIds[field]}>{label}</label>
                 <FieldHint field={field} describes={fieldIds[field]} />

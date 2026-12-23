@@ -46,8 +46,6 @@
 
 .housekeeping__usage dt {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 
@@ -174,7 +172,7 @@
   background: color-mix(in oklab, var(--load-crit) 8%, var(--surface-2));
 }
 
-.housekeeping__result .dataset__err,
+.housekeeping__result .error-text,
 .housekeeping__result .dataset__done {
   margin: 0;
   line-height: 1.5;

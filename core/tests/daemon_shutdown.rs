@@ -1,31 +1,66 @@
 //! `aiwm-cored` boots and then shuts down cleanly on an OS signal.
 //!
-//! Windows only: uses `GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT)`, which is the
-//! one console signal that can target a specific child process group.
+//! Windows: `GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT)`, the one console signal
+//! that can target a specific child process group. Unix: `SIGTERM`, what
+//! `docker stop` and systemd send.
 
-#![cfg(windows)]
 // Sending a console control event requires one FFI call into kernel32.
-#![allow(unsafe_code, clippy::unwrap_used, clippy::expect_used)]
+#![cfg_attr(windows, allow(unsafe_code))]
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::io::{BufRead, BufReader};
 use std::net::TcpListener;
-use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use aiwm_core::config::DEFAULT_API_PORT;
 
-const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-const CTRL_BREAK_EVENT: u32 = 1;
+#[cfg(windows)]
+mod platform {
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
 
-extern "system" {
-    fn GenerateConsoleCtrlEvent(dw_ctrl_event: u32, dw_process_group_id: u32) -> i32;
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    const CTRL_BREAK_EVENT: u32 = 1;
+    pub const REASON: &str = "ctrl-break";
+
+    extern "system" {
+        fn GenerateConsoleCtrlEvent(dw_ctrl_event: u32, dw_process_group_id: u32) -> i32;
+    }
+
+    pub fn prepare(cmd: &mut Command) {
+        cmd.creation_flags(CREATE_NEW_PROCESS_GROUP);
+    }
+
+    pub fn ask_to_stop(pid: u32) {
+        // SAFETY: plain FFI call to kernel32; both args are integers and the
+        // child (its own process group, see `prepare`) shares our console.
+        let sent = unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid) };
+        assert_ne!(sent, 0, "GenerateConsoleCtrlEvent failed");
+    }
+}
+
+#[cfg(unix)]
+mod platform {
+    use std::process::Command;
+
+    pub const REASON: &str = "SIGTERM";
+
+    pub fn prepare(_cmd: &mut Command) {}
+
+    pub fn ask_to_stop(pid: u32) {
+        let status = Command::new("kill")
+            .args(["-TERM", &pid.to_string()])
+            .status()
+            .expect("run kill");
+        assert!(status.success());
+    }
 }
 
 #[test]
-fn boots_and_shuts_down_cleanly_on_ctrl_break() {
-    boot_then_ctrl_break();
+fn boots_and_shuts_down_cleanly_when_asked_to() {
+    boot_then_stop();
 }
 
 /// The desktop app holds the default API port while it runs; the test
@@ -34,7 +69,7 @@ fn boots_and_shuts_down_cleanly_on_ctrl_break() {
 #[test]
 fn boots_and_shuts_down_cleanly_while_the_default_port_is_taken() {
     let _held = TcpListener::bind(("127.0.0.1", DEFAULT_API_PORT)).ok();
-    boot_then_ctrl_break();
+    boot_then_stop();
 }
 
 /// A loopback port nothing is listening on right now: bind port 0, read what
@@ -47,16 +82,17 @@ fn free_loopback_port() -> u16 {
         .port()
 }
 
-fn boot_then_ctrl_break() {
+fn boot_then_stop() {
     let data_dir = tempfile::tempdir().unwrap();
 
     // The port goes to the child only — never set process-wide, because the
     // config-default tests expect `AIWM_CORE_API_PORT` to be unset.
-    let mut child = Command::new(env!("CARGO_BIN_EXE_aiwm-cored"))
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_aiwm-cored"));
+    platform::prepare(&mut cmd);
+    let mut child = cmd
         .env("AIWM_DATA_DIR", data_dir.path())
         .env("AIWM_LOG", "info")
         .env("AIWM_CORE_API_PORT", free_loopback_port().to_string())
-        .creation_flags(CREATE_NEW_PROCESS_GROUP)
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
@@ -87,10 +123,7 @@ fn boot_then_ctrl_break() {
         .expect("daemon should print its ready banner");
 
     // Signal handlers are installed before the banner, so this cannot race.
-    // SAFETY: plain FFI call to kernel32; both args are integers and the child
-    // (spawned with CREATE_NEW_PROCESS_GROUP) shares this process's console.
-    let sent = unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, child.id()) };
-    assert_ne!(sent, 0, "GenerateConsoleCtrlEvent failed");
+    platform::ask_to_stop(child.id());
 
     let status = wait_with_timeout(&mut child, Duration::from_secs(15));
     let output = reader.join().unwrap();
@@ -100,7 +133,7 @@ fn boot_then_ctrl_break() {
         "expected clean exit, got {status:?}\n---\n{output}"
     );
     assert!(
-        output.contains("shutdown complete (ctrl-break)"),
+        output.contains(&format!("shutdown complete ({})", platform::REASON)),
         "missing graceful-shutdown line:\n{output}"
     );
     assert!(data_dir.path().join("config.toml").is_file());

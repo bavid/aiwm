@@ -438,7 +438,8 @@ mod tests {
 
     impl Fixtures {
         async fn serve() -> Self {
-            let uv_zip = make_zip(&[("uv.exe", b"MZ uv")]);
+            let uv = if cfg!(windows) { "uv.exe" } else { "uv" };
+            let uv_zip = make_zip(&[(uv, b"MZ uv")]);
             // The real archive's layout: everything under `<repo>-<sha>/`.
             let src_zip = make_zip(&[
                 (

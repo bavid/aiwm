@@ -25,6 +25,7 @@ import {
   mockDialogOpen,
   mockStorageLocations,
 } from "./dev-mock-storage";
+import { mockDocuments } from "./dev-mock-documents";
 import {
   mockDownloadOrigin,
   mockLibraryPackages,
@@ -1283,6 +1284,21 @@ function progressUpscaleJobs(): void {
   }
 }
 
+/** The file a suggestion stands for (`SuggestedFile`). */
+function mockFile(id: string, path: string, gib: number): AnyRecord {
+  return {
+    path,
+    size_bytes: Math.round(gib * 1024 ** 3),
+    quant: null,
+    sha256: null,
+    download_url: `https://huggingface.co/${id}/resolve/main/${path}`,
+    revision: "main",
+    model_type: "chat",
+    family: null,
+    vram_mb: Math.round(gib * 1024) + 1630,
+  };
+}
+
 /** Flip a running `recommend` job to `completed` with a canned report. */
 function progressRecommendJobs(): void {
   for (const j of JOBS) {
@@ -1298,30 +1314,32 @@ function progressRecommendJobs(): void {
       freshness: { kind: "live" },
       candidates: [
         {
-          id: "ArliAI/GLM-4.6-Derestricted-v3",
-          why: "tagged uncensored and roleplay, matches the ask, active community",
-          downloads: 18_442,
-          likes: 214,
+          id: "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+          why: "made for coding and the most downloaded of its size",
+          downloads: 402_113,
+          likes: 688,
           last_modified: "2026-05-02",
-          param_count: 106_000_000_000,
+          param_count: 30_500_000_000,
           format: "gguf",
           gated: false,
-          tags: ["uncensored", "roleplay", "not-for-all-audiences"],
-          fit: { level: "yellow", reason: "needs offloading to system RAM — tight on 16 GB" },
+          tags: ["code", "chat"],
+          fit: { level: "yellow", reason: "fits with ~14.3 GB of ~15.0 GB — nothing else can stay loaded next to it" },
+          file: mockFile("unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF", "Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf", 12.7),
           llm_ranked: true,
         },
         {
-          id: "SicariusSicariiStuff/Assistant_Pepe_32B",
-          why: "smaller, uncensored, fits comfortably",
-          downloads: 6_120,
+          id: "ibm-granite/granite-4.0-h-tiny-GGUF",
+          why: "small and quick, leaves room for an image model",
+          downloads: 61_020,
           likes: 91,
           last_modified: "2026-03-11",
-          param_count: 32_000_000_000,
+          param_count: 7_000_000_000,
           format: "gguf",
           gated: false,
-          tags: ["uncensored", "chat"],
+          tags: ["chat"],
           fit: { level: "green" },
-          llm_ranked: true,
+          file: mockFile("ibm-granite/granite-4.0-h-tiny-GGUF", "granite-4.0-h-tiny-Q8_0.gguf", 6.9),
+          llm_ranked: false,
         },
       ],
     });
@@ -1345,6 +1363,7 @@ function progressUpgradeJobs(): void {
       candidates: [
         {
           id: "Qwen/Qwen2.5-Coder-14B-Instruct-GGUF",
+          file: mockFile("Qwen/Qwen2.5-Coder-14B-Instruct-GGUF", "model-Q4_K_M.gguf", 7.5),
           why: "same family, ~2× the parameters, still fits your 16 GB budget, 400k downloads",
           downloads: 402113,
           likes: 88,
@@ -1358,6 +1377,7 @@ function progressUpgradeJobs(): void {
         },
         {
           id: "bartowski/Qwen2.5-7B-Instruct-GGUF",
+          file: mockFile("bartowski/Qwen2.5-7B-Instruct-GGUF", "model-Q4_K_M.gguf", 7.5),
           why: "same size, newer quant set, more actively maintained",
           downloads: 1_780_676,
           likes: 436,
@@ -1595,7 +1615,7 @@ function devEvents(): AnyRecord[] {
 }
 
 const ABOUT: AnyRecord = {
-  core_version: "0.0.1-dev", data_dir: "E:\\AI\\data", store_path: "E:\\AI\\models",
+  edition: "nsfw", core_version: "0.0.1-dev", data_dir: "E:\\AI\\data", store_path: "E:\\AI\\models",
   outputs_dir: "E:\\AI\\data\\outputs", outputs_bytes: 4_812_300_000,
   runtimes_dir: "E:\\AI\\data\\runtimes", cache_dir: "E:\\AI\\data\\cache",
   datasets_dir: "E:\\AI\\data\\outputs\\datasets", training_dir: "E:\\AI\\data\\training",
@@ -1792,7 +1812,7 @@ const FEATURED_MOCK: AnyRecord[] = [
 
 const TELEMETRY: AnyRecord = {
   captured_at_ms: Date.now(),
-  gpu: { state: "available", name: "NVIDIA RTX 4080 SUPER", vram_total_mb: 16376, vram_used_mb: 2100, vram_free_mb: 14276, utilization_pct: 3, temperature_c: 41, processes: [] },
+  gpu: { state: "available", name: "NVIDIA RTX 4080 SUPER", vram_total_mb: 16376, vram_used_mb: 7400, vram_free_mb: 8976, utilization_pct: 3, temperature_c: 41, processes: [] },
   host: { ram_total_mb: 32000, ram_used_mb: 14200, cpu_total_pct: 8, cpu_per_core_pct: [] },
 };
 
@@ -2721,7 +2741,17 @@ export function installDevMock(): void {
         const all = DISCOVER_MODELS.filter(
           (m) => !q || String(m.id).toLowerCase().includes(q),
         );
-        return { data: all, freshness: { kind: "live" } };
+        const data = all.map((m) => {
+          const vram = m.param_count ? Math.round((Number(m.param_count) * 0.56) / 1048576) + 1630 : null;
+          const fit =
+            vram == null
+              ? { level: "unknown" }
+              : vram > 15_352
+                ? { level: "red", reason: "needs more than your card has to give" }
+                : { level: "green" };
+          return { ...m, vram_estimate_mb: vram, fit };
+        });
+        return { data, freshness: { kind: "live" } };
       }
       case "registry_model": {
         const id = String(a.id ?? "");
@@ -3223,11 +3253,14 @@ export function installDevMock(): void {
         return null;
       }
 
-      default:
+      default: {
+        const documents = mockDocuments(cmd, a);
+        if (documents !== undefined) return documents;
         if (cmd === "plugin:dialog|open") return mockDialogOpen(a);
         if (cmd.startsWith("plugin:")) return null; // opener plugin etc. — no-op
         console.warn("dev-mock: unhandled command", cmd);
         return null;
+      }
     }
     // `shouldMockEvents` lets mockIPC handle `plugin:event|listen/unlisten`
     // itself, so `listen()` (useTelemetry) resolves cleanly.

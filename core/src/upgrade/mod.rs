@@ -1,8 +1,8 @@
 //! `core::upgrade` — the "Is there something better?" check (Phase 6.7).
 //!
 //! Flow: ask Hugging Face for newer / more popular models of the same
-//! **family + role** → drop the ones that will not fit this machine's VRAM
-//! budget (`core::compat`) and the obvious spam → rank the survivors by
+//! **family + role** → drop the obvious spam and every repo without a file
+//! that runs on this card (`core::recommend::pick`) → rank the survivors by
 //! **objective, retrievable** signals (recency, downloads/likes, params) → let
 //! the local LLM re-order the top few and write a one-line reason, **validating
 //! every id it returns against the real candidate list** so it cannot invent a
@@ -17,7 +17,9 @@ use std::collections::BTreeSet;
 use async_trait::async_trait;
 use serde::Serialize;
 
-use crate::compat::{self, FitVerdict, ModelDims};
+use crate::compat::FitVerdict;
+use crate::recommend::pick::{self, SuggestedFile, Want};
+use crate::recommend::{fitting, Fitting};
 use crate::registry::{Freshness, Registry, RemoteFormat, RemoteModel, SearchQuery, SearchSort};
 use crate::{CoreError, Result};
 
@@ -29,8 +31,6 @@ const SEARCH_LIMIT: u32 = 40;
 /// brand-new spam re-uploads — R9).
 const MIN_DOWNLOADS: i64 = 80;
 const MIN_LIKES: i64 = 3;
-/// Rough KV + runtime overhead added to the estimated weights (MB).
-const RUNTIME_PAD_MB: u64 = 1_400;
 /// Max tokens for the ranking completion.
 const RANK_MAX_TOKENS: i32 = 700;
 
@@ -84,6 +84,8 @@ pub struct UpgradeCandidate {
     pub format: RemoteFormat,
     pub gated: bool,
     pub fit: FitVerdict,
+    /// The file that fits — what "Download & import" fetches.
+    pub file: SuggestedFile,
     /// Already installed (an exact repo-id match).
     pub installed: bool,
     /// The LLM put this in its ranking (vs. objective-only).
@@ -102,14 +104,13 @@ pub struct UpgradeReport {
     pub freshness: Freshness,
 }
 
-/// Run the check. `vram_budget_mb` / `free_ram_mb` drive the fit filter; `0`
-/// budget → the fit column is `Unknown` and nothing is filtered on it.
+/// Run the check. Only repos with a file that runs on a `vram_budget_mb` card
+/// come back; `0` → the fit is `Unknown` and nothing is filtered on it.
 pub async fn run(
     registry: &Registry,
     reasoner: &dyn Reasoner,
     target: &UpgradeTarget,
     vram_budget_mb: u64,
-    free_ram_mb: u64,
 ) -> Result<UpgradeReport> {
     let family = target.family.trim();
     if family.is_empty() {
@@ -130,54 +131,49 @@ pub async fn run(
                 ..SearchQuery::default()
             })
             .await?;
-        freshness = stalest(freshness, fetched.freshness);
+        freshness = freshness.stalest(fetched.freshness);
         for m in fetched.data {
-            if seen.insert(m.id.clone()) {
+            if !looks_like_spam(&m) && seen.insert(m.id.clone()) {
                 pool.push(m);
             }
         }
     }
 
-    let ctx = compat::effective_ctx(None);
-    let mut candidates: Vec<UpgradeCandidate> = pool
-        .into_iter()
-        .filter(|m| !looks_like_spam(m))
-        .map(|m| {
-            let fit = fit_of(&m, ctx, vram_budget_mb, free_ram_mb);
-            let installed = target.installed_ids.contains(&m.id);
-            UpgradeCandidate {
-                why: objective_why(target, &m),
-                id: m.id,
-                downloads: m.downloads,
-                likes: m.likes,
-                last_modified: m.last_modified,
-                param_count: m.param_count,
-                format: m.format,
-                gated: m.gated.is_gated(),
-                fit,
-                installed,
-                llm_ranked: false,
-            }
-        })
-        .filter(|c| !matches!(c.fit, FitVerdict::Red { .. }))
-        .collect();
-
-    // Objective pre-rank; installed models sink (they are context, not a pick).
-    candidates.sort_by(|a, b| {
-        a.installed
-            .cmp(&b.installed)
+    // Installed models sink: they are context, not a pick.
+    let is_installed = |m: &RemoteModel| target.installed_ids.contains(&m.id);
+    pool.sort_by(|a, b| {
+        is_installed(a)
+            .cmp(&is_installed(b))
             .then(objective_score(b).total_cmp(&objective_score(a)))
     });
-    candidates.truncate(SHORTLIST);
+    let want = if target.is_llm {
+        Want::Llm
+    } else {
+        Want::Media
+    };
+    let is_empty_search = pool.is_empty();
+    let checked = fitting(registry, pool, want, vram_budget_mb, SHORTLIST).await;
+    let nothing_found = checked.nothing_found();
+    let unread_hint = checked.unread_hint();
+    freshness = freshness.stalest(checked.freshness);
+    let mut candidates: Vec<UpgradeCandidate> = checked
+        .found
+        .into_iter()
+        .map(|f| candidate(target, f, vram_budget_mb))
+        .collect();
 
     if candidates.is_empty() {
         return Ok(UpgradeReport {
             target: target.label.clone(),
             query: family.to_string(),
             candidates,
-            note: "Nothing on Hugging Face matched that fits your VRAM budget — \
-                   widen the search from the Discover panel."
-                .to_string(),
+            note: if is_empty_search {
+                "Hugging Face lists nothing newer for this model — widen the search from \
+                 the Discover panel."
+                    .to_string()
+            } else {
+                nothing_found
+            },
             freshness,
         });
     }
@@ -210,7 +206,7 @@ pub async fn run(
         target: target.label.clone(),
         query: family.to_string(),
         candidates,
-        note,
+        note: format!("{note}{unread_hint}"),
         freshness,
     })
 }
@@ -238,66 +234,21 @@ fn apply_ranking(candidates: &mut Vec<UpgradeCandidate>, ranking: Vec<(String, S
     *candidates = picked;
 }
 
-/// Merge two `Freshness` values, keeping the more degraded one.
-fn stalest(a: Freshness, b: Freshness) -> Freshness {
-    let rank = |f: &Freshness| match f {
-        Freshness::Live => 0,
-        Freshness::Stale { .. } => 1,
-        Freshness::Offline { .. } => 2,
-    };
-    if rank(&b) > rank(&a) {
-        b
-    } else {
-        a
-    }
-}
-
-/// Rough VRAM estimate for a remote model from its param count + precision, run
-/// through [`compat::verdict`]. `pub(crate)` — also used by `crate::recommend`,
-/// which shares the same "does this fit?" question for a freshly-searched
-/// candidate.
-pub(crate) fn fit_of(m: &RemoteModel, ctx: u32, budget_mb: u64, free_ram_mb: u64) -> FitVerdict {
-    let Some(params) = m.param_count.filter(|p| *p > 0) else {
-        return FitVerdict::Unknown;
-    };
-    let bpp = bytes_per_param(m.precision.as_deref());
-    let weights_mb = ((params as f64 * bpp) / (1024.0 * 1024.0)) as u64;
-    let size_bytes = (weights_mb + RUNTIME_PAD_MB) * 1024 * 1024;
-    compat::verdict(
-        &ModelDims {
-            size_bytes,
-            ctx_max: m.ctx_max,
-            param_count: Some(params),
-            ..ModelDims::default()
-        },
-        ctx,
-        budget_mb,
-        free_ram_mb,
-    )
-}
-
-/// Bytes per weight for a quant / dtype label. Falls back to a Q4-ish 0.6.
-fn bytes_per_param(precision: Option<&str>) -> f64 {
-    let Some(p) = precision else { return 0.6 };
-    let p = p.to_ascii_uppercase();
-    if p.contains("Q2") || p.contains("IQ1") || p.contains("IQ2") {
-        0.36
-    } else if p.contains("Q3") || p.contains("IQ3") {
-        0.44
-    } else if p.contains("Q4") || p.contains("IQ4") {
-        0.56
-    } else if p.contains("Q5") {
-        0.66
-    } else if p.contains("Q6") {
-        0.78
-    } else if p.contains("Q8") || p.contains("F8") || p.contains("FP8") {
-        1.08
-    } else if p.contains("F16") || p.contains("BF16") || p.contains("FP16") {
-        2.0
-    } else if p.contains("F32") || p.contains("FP32") {
-        4.0
-    } else {
-        0.6
+fn candidate(target: &UpgradeTarget, f: Fitting, vram_budget_mb: u64) -> UpgradeCandidate {
+    let Fitting { model: m, file } = f;
+    UpgradeCandidate {
+        why: objective_why(target, &m),
+        fit: pick::verdict(&file, vram_budget_mb),
+        file,
+        installed: target.installed_ids.contains(&m.id),
+        id: m.id,
+        downloads: m.downloads,
+        likes: m.likes,
+        last_modified: m.last_modified,
+        param_count: m.param_count,
+        format: m.format,
+        gated: m.gated.is_gated(),
+        llm_ranked: false,
     }
 }
 
@@ -316,22 +267,16 @@ pub fn looks_like_spam(m: &RemoteModel) -> bool {
     recent && m.downloads > 50_000 && m.likes < 20
 }
 
-/// Objective ranking score — higher is better. Recency + popularity (log) +
-/// a bonus for being bigger than what is installed.
-fn objective_score(c: &UpgradeCandidate) -> f64 {
-    let recency = c
+/// Objective ranking score — higher is better. Recency + popularity (log).
+fn objective_score(m: &RemoteModel) -> f64 {
+    let recency = m
         .last_modified
         .as_deref()
         .map(recency_points)
         .unwrap_or(0.0);
     let popularity =
-        ((c.downloads.max(0) as f64 + 1.0).ln() * 0.6) + ((c.likes.max(0) as f64 + 1.0).ln() * 1.2);
-    let fit_bonus = match c.fit {
-        FitVerdict::Green => 2.0,
-        FitVerdict::Yellow { .. } => 0.5,
-        _ => 0.0,
-    };
-    recency + popularity + fit_bonus
+        ((m.downloads.max(0) as f64 + 1.0).ln() * 0.6) + ((m.likes.max(0) as f64 + 1.0).ln() * 1.2);
+    recency + popularity
 }
 
 /// `lastModified` (RFC 3339) → points, newer is more. Anything in the last year
@@ -477,7 +422,7 @@ fn truncate(s: &str, max: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registry::{Gated, ModelSource, RemoteModelDetails};
+    use crate::registry::{Gated, ModelSource, RemoteFile, RemoteModelDetails};
     use std::sync::atomic::AtomicBool;
     use std::sync::Arc;
 
@@ -512,29 +457,52 @@ mod tests {
     }
 
     #[derive(Debug)]
-    struct ScriptedSource(std::sync::Mutex<Vec<Vec<RemoteModel>>>);
+    struct ScriptedSource {
+        passes: std::sync::Mutex<Vec<Vec<RemoteModel>>>,
+        all: Vec<RemoteModel>,
+    }
     #[async_trait]
     impl ModelSource for ScriptedSource {
         fn id(&self) -> &'static str {
             "scripted"
         }
         async fn search(&self, _q: &SearchQuery) -> Result<Vec<RemoteModel>> {
-            let mut q = self.0.lock().unwrap();
+            let mut q = self.passes.lock().unwrap();
             Ok(if q.is_empty() {
                 Vec::new()
             } else {
                 q.remove(0)
             })
         }
-        async fn details(&self, _id: &str) -> Result<RemoteModelDetails> {
-            unreachable!()
+        /// One 4-bit file, sized by the parameter count.
+        async fn details(&self, id: &str) -> Result<RemoteModelDetails> {
+            let model = self.all.iter().find(|m| m.id == id).cloned().unwrap();
+            let size = model.param_count.unwrap() * 56 / 100;
+            Ok(RemoteModelDetails {
+                model,
+                revision: "main".into(),
+                files: vec![RemoteFile {
+                    path: "model-Q4_K_M.gguf".into(),
+                    size,
+                    sha256: None,
+                    quant: Some("Q4_K_M".into()),
+                    shard: None,
+                    download_url: None,
+                    pickle_scan_result: None,
+                    virus_scan_result: None,
+                }],
+                versions: Vec::new(),
+            })
         }
     }
 
     fn registry(passes: Vec<Vec<RemoteModel>>) -> (Registry, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
         let r = Registry::new(
-            Box::new(ScriptedSource(std::sync::Mutex::new(passes))),
+            Box::new(ScriptedSource {
+                all: passes.iter().flatten().cloned().collect(),
+                passes: std::sync::Mutex::new(passes),
+            }),
             dir.path().to_path_buf(),
             Arc::new(AtomicBool::new(false)),
         );
@@ -564,13 +532,6 @@ mod tests {
             is_llm: true,
             installed_ids: BTreeSet::new(),
         }
-    }
-
-    #[test]
-    fn bytes_per_param_reads_the_quant_label() {
-        assert!(bytes_per_param(Some("Q4_K_M")) < bytes_per_param(Some("Q8_0")));
-        assert!(bytes_per_param(Some("Q8_0")) < bytes_per_param(Some("BF16")));
-        assert_eq!(bytes_per_param(None), 0.6);
     }
 
     #[test]
@@ -637,9 +598,7 @@ mod tests {
                 .into(),
         );
 
-        let report = run(&reg, &reasoner, &target(), 16_000, 20_000)
-            .await
-            .unwrap();
+        let report = run(&reg, &reasoner, &target(), 16_000).await.unwrap();
 
         let ids: Vec<&str> = report.candidates.iter().map(|c| c.id.as_str()).collect();
         assert!(
@@ -648,6 +607,7 @@ mod tests {
         );
         assert!(!ids.contains(&"spam/nobody"), "spam filtered: {ids:?}");
         assert_eq!(report.candidates[0].id, "Qwen/coder-7b-v2");
+        assert_eq!(report.candidates[0].file.path, "model-Q4_K_M.gguf");
         assert!(report.candidates[0].llm_ranked);
         assert!(report.candidates[0].why.contains("more downloads"));
         assert!(report.note.contains("local model"));
@@ -659,9 +619,7 @@ mod tests {
             rm("Qwen/newer", 500_000, 400, 7_600_000_000, "2026-05"),
             rm("Qwen/older", 500_000, 400, 7_600_000_000, "2024-01"),
         ]]);
-        let report = run(&reg, &BrokenReasoner, &target(), 16_000, 20_000)
-            .await
-            .unwrap();
+        let report = run(&reg, &BrokenReasoner, &target(), 16_000).await.unwrap();
         assert_eq!(report.candidates[0].id, "Qwen/newer"); // recency wins
         assert!(!report.candidates[0].llm_ranked);
         assert!(report.note.contains("objective signals only"));
@@ -676,9 +634,7 @@ mod tests {
             180_000_000_000,
             "2026-01",
         )]]);
-        let report = run(&reg, &BrokenReasoner, &target(), 16_000, 20_000)
-            .await
-            .unwrap();
+        let report = run(&reg, &BrokenReasoner, &target(), 16_000).await.unwrap();
         assert!(report.candidates.is_empty());
         assert!(report.note.to_lowercase().contains("nothing"));
     }

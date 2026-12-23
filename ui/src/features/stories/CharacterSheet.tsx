@@ -15,6 +15,7 @@ import {
 import { generateImage } from "./generateImage";
 import { JobImage } from "./JobImage";
 import { characterPortraitPrompt } from "./storyPrompts";
+import { useConfirm } from "../../lib/use-confirm";
 
 /** The persistent Character Sheet -- viewable from anywhere in the Timeline
  *  (an explicit, repeated requirement). Renders as a docked drawer; `null`
@@ -40,6 +41,7 @@ export function CharacterSheet({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const confirm = useConfirm();
   const { data: relationships, refetch: refetchRelationships } = useCharacterRelationships(
     character?.id ?? null,
   );
@@ -136,8 +138,14 @@ export function CharacterSheet({
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete character "${character.name}"? This cannot be undone.`)) return;
-    await deleteCharacter(character.id);
+    const isDeleted = await confirm({
+      title: `Delete the character “${character.name}”?`,
+      body: "This cannot be undone.",
+      confirmLabel: "Delete character",
+      tone: "danger",
+      action: () => deleteCharacter(character.id),
+    });
+    if (!isDeleted) return;
     onClose();
     onChanged();
   };
@@ -197,10 +205,10 @@ export function CharacterSheet({
             />
           </label>
           <div className="char-sheet__edit-actions">
-            <button type="button" onClick={saveEdit} disabled={!draft.name.trim()}>
+            <button type="button" className="btn btn--primary" onClick={saveEdit} disabled={!draft.name.trim()}>
               Save
             </button>
-            <button type="button" onClick={() => setEditing(false)}>
+            <button type="button" className="btn" onClick={() => setEditing(false)}>
               Cancel
             </button>
           </div>
@@ -246,7 +254,7 @@ export function CharacterSheet({
             placeholder="Add item…"
             onKeyDown={(e) => e.key === "Enter" && addItem()}
           />
-          <button type="button" onClick={addItem} disabled={!newItem.trim()}>
+          <button type="button" className="btn btn--sm" onClick={addItem} disabled={!newItem.trim()}>
             Add
           </button>
         </div>
@@ -281,7 +289,7 @@ export function CharacterSheet({
               onChange={(e) => setRelNote(e.target.value)}
               placeholder="e.g. trusts her with her life"
             />
-            <button type="button" onClick={addRelationship} disabled={!relTargetId || !relNote.trim()}>
+            <button type="button" className="btn btn--sm" onClick={addRelationship} disabled={!relTargetId || !relNote.trim()}>
               Add
             </button>
           </div>

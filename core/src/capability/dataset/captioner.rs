@@ -277,7 +277,7 @@ mod tests {
         // Only the tag list -- not enough to call the tagger installed.
         db.models()
             .insert(model_row(
-                "E:\\AI\\models\\vision\\wd-tagger\\selected_tags.csv",
+                "E:/AI/models/vision/wd-tagger/selected_tags.csv",
                 WD_TAGGER_ROLE,
             ))
             .await
@@ -292,7 +292,7 @@ mod tests {
         // Add the model file alongside it -- now both required files exist.
         db.models()
             .insert(model_row(
-                "E:\\AI\\models\\vision\\wd-tagger\\model.onnx",
+                "E:/AI/models/vision/wd-tagger/model.onnx",
                 WD_TAGGER_ROLE,
             ))
             .await
@@ -309,14 +309,14 @@ mod tests {
 
         db.models()
             .insert(model_row(
-                "E:\\AI\\models\\vision\\wd-tagger-a\\model.onnx",
+                "E:/AI/models/vision/wd-tagger-a/model.onnx",
                 WD_TAGGER_ROLE,
             ))
             .await
             .unwrap();
         db.models()
             .insert(model_row(
-                "E:\\AI\\models\\vision\\wd-tagger-b\\selected_tags.csv",
+                "E:/AI/models/vision/wd-tagger-b/selected_tags.csv",
                 WD_TAGGER_ROLE,
             ))
             .await
@@ -327,13 +327,13 @@ mod tests {
         // Complete directory "a" -- it now qualifies.
         db.models()
             .insert(model_row(
-                "E:\\AI\\models\\vision\\wd-tagger-a\\selected_tags.csv",
+                "E:/AI/models/vision/wd-tagger-a/selected_tags.csv",
                 WD_TAGGER_ROLE,
             ))
             .await
             .unwrap();
         let dir = installed_captioner_dir(&db, c).await.unwrap().unwrap();
-        assert_eq!(dir, Path::new("E:\\AI\\models\\vision\\wd-tagger-a"));
+        assert_eq!(dir, Path::new("E:/AI/models/vision/wd-tagger-a"));
     }
 
     /// A catalog stack install lands every member via `import_model` with
@@ -344,7 +344,7 @@ mod tests {
         use crate::model::{ModelKind, KNOWN_MODELS, MODEL_STACKS};
 
         let db = Database::connect_in_memory().await.unwrap();
-        let store = Path::new("E:\\AI\\models");
+        let store = Path::new("E:/AI/models");
         for stack_id in ["wd-tagger", "florence2-large", "qwen2.5-vl-7b"] {
             let stack = MODEL_STACKS.iter().find(|s| s.id == stack_id).unwrap();
             for id in stack.member_ids {
@@ -401,7 +401,7 @@ mod tests {
         for name in rest {
             db.models()
                 .insert(model_row(
-                    &format!("E:\\AI\\models\\vision\\florence2\\{name}"),
+                    &format!("E:/AI/models/vision/florence2/{name}"),
                     super::super::caption::FLORENCE2_ROLE,
                 ))
                 .await
@@ -415,13 +415,13 @@ mod tests {
 
         db.models()
             .insert(model_row(
-                &format!("E:\\AI\\models\\vision\\florence2\\{last}"),
+                &format!("E:/AI/models/vision/florence2/{last}"),
                 super::super::caption::FLORENCE2_ROLE,
             ))
             .await
             .unwrap();
         let dir = installed_captioner_dir(&db, c).await.unwrap().unwrap();
-        assert_eq!(dir, Path::new("E:\\AI\\models\\vision\\florence2"));
+        assert_eq!(dir, Path::new("E:/AI/models/vision/florence2"));
     }
 
     /// Plan 8: rows left by an install of the old `microsoft/Florence-2-large`
@@ -445,7 +445,7 @@ mod tests {
         ] {
             db.models()
                 .insert(model_row(
-                    &format!("E:\\AI\\models\\vision\\florence2-large\\{name}"),
+                    &format!("E:/AI/models/vision/florence2-large/{name}"),
                     c.role,
                 ))
                 .await

@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  docItems,
+  docOverview,
+  docScores,
+  type DocItem,
+  type DocOverview,
+  type DocScore,
+} from "./doc-models";
+import { subscribeTelemetry } from "./transport";
 import {
   about,
   activePersona,
@@ -92,6 +100,7 @@ import {
   type RegistrySearchParams,
   type LoraLineage,
   type LoraSummary,
+  type RegistryHits,
   type RegistrySearchResult,
   type RunDetail,
   type RuntimeStatus,
@@ -103,20 +112,22 @@ import {
   type TrainingRun,
   type VoiceIdentity,
 } from "./ipc";
+import { polledStore, type PolledSnapshot } from "./polled-store";
+import { humanize } from "./errors";
 
 /** Live telemetry: seeded by one `get_telemetry` call, then updated by the
  *  `telemetry` event the host emits every second. */
 export function useTelemetry() {
   const [telemetry, setTelemetry] = useState<SystemTelemetry | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isActive = useContext(ViewActiveContext);
 
   useEffect(() => {
-    getTelemetry().then(setTelemetry).catch((e) => setError(String(e)));
-    const unlisten = listen<SystemTelemetry>("telemetry", (e) => setTelemetry(e.payload));
-    return () => {
-      unlisten.then((f) => f());
-    };
-  }, []);
+    // One event a second: a hidden view must not re-render for each of them.
+    if (!isActive) return;
+    getTelemetry().then(setTelemetry).catch((e) => setError(humanize(e)));
+    return subscribeTelemetry<SystemTelemetry>(setTelemetry);
+  }, [isActive]);
 
   return { telemetry, error };
 }
@@ -171,6 +182,12 @@ export function useAbout() {
   return info;
 }
 
+/** Whether to offer anything about adult models. `false` until the core has
+ *  answered: the Business edition must not show it even for a moment. */
+export function useAdultAllowed() {
+  return useAbout()?.edition === "nsfw";
+}
+
 /** The curated image/video catalogue, fit-checked against the VRAM budget.
  *  Fetched once. */
 export function useKnownModels() {
@@ -201,42 +218,59 @@ export function useFeaturedModels() {
   return data;
 }
 
+/** Whether the view this component belongs to is on screen. Every view stays
+ *  mounted so drafts survive, but only the visible one needs fresh data.
+ *  Outside a view (command palette, notifications) it is always `true`. */
+export const ViewActiveContext = createContext(true);
+
+/** One core endpoint, polled while its view is on screen. Components using the
+ *  same `key` share the request and its answer (see `polled-store.ts`). A
+ *  hidden view keeps showing its last answer and asks again on return. */
 function usePolled<T>(key: string, fetcher: () => Promise<T>, intervalMs: number) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [nonce, setNonce] = useState(0);
+  const isActive = useContext(ViewActiveContext);
+  const [seen, setSeen] = useState<{ key: string; snapshot: PolledSnapshot<T> }>(() => ({
+    key,
+    snapshot: polledStore.read<T>(key),
+  }));
 
   useEffect(() => {
-    let alive = true;
-    const tick = () =>
-      fetcher()
-        .then((d) => {
-          if (alive) {
-            setData(d);
-            setError(null);
-          }
-        })
-        .catch((e) => alive && setError(String(e)));
-    tick();
-    const id = setInterval(tick, intervalMs);
-    return () => {
-      alive = false;
-      clearInterval(id);
+    if (!isActive) return;
+    const sync = () => {
+      const snapshot = polledStore.read<T>(key);
+      setSeen((prev) => {
+        if (prev.key !== key) return { key, snapshot };
+        if (prev.snapshot === snapshot) return prev;
+        // A fresh poll that starts with a failure knows less than we do.
+        const isBlankFailure = snapshot.error !== null && snapshot.data === null;
+        return {
+          key,
+          snapshot: isBlankFailure ? { ...snapshot, data: prev.snapshot.data } : snapshot,
+        };
+      });
     };
+    const unsubscribe = polledStore.subscribe<T>(key, { fetcher, intervalMs, onChange: sync });
+    // Joining a running poll: take what it already knows. A new one has
+    // nothing yet, and replacing our last answer with that would flicker.
+    const known = polledStore.read<T>(key);
+    if (known.data !== null || known.error !== null) sync();
+    return unsubscribe;
     // `key` identifies the endpoint and encodes everything `fetcher` closes
     // over (see call sites below); `fetcher` itself is a fresh closure on
     // every render for several callers (e.g. `useJobs`), so depending on it
-    // directly would restart the poll interval every render instead of only
-    // when the endpoint/params actually change.
+    // would restart the poll every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, intervalMs, nonce]);
+  }, [key, intervalMs, isActive]);
 
   // Stable across renders: consumers put `refetch` in their own `useCallback`
-  // dep arrays, and a fresh closure here would invalidate those handlers on
-  // every poll tick -- which is what defeats `React.memo` further down.
-  const refetch = useCallback(() => setNonce((n) => n + 1), []);
+  // dep arrays, and a fresh closure here would invalidate those handlers.
+  const refetch = useCallback(() => polledStore.refetch(key), [key]);
+  // An answer for another key (the previous session, story, dataset) is not
+  // an answer for this one.
+  const { data, error } = seen.key === key ? seen.snapshot : NO_ANSWER;
   return { data, error, refetch };
 }
+
+const NO_ANSWER = { data: null, error: null };
 
 /** A `dataset_prep` job's curation set, polled while the job is running so
  *  the grid fills in as the pipeline works through the tree; `null` disables
@@ -461,6 +495,12 @@ export const useEffectivePersona = (sessionId: string | null) =>
 
 /** Saved Dia voice-cloning identities (Voice tab) — set up once, reused by
  *  name across many narration calls. */
+export const useDocOverview = () => usePolled<DocOverview>("doc-overview", docOverview, 4000);
+export const useDocItems = (templateId: string) =>
+  usePolled<DocItem[]>(`doc-items:${templateId}`, () => docItems(templateId), 2000);
+export const useDocScores = (templateId: string) =>
+  usePolled<DocScore[]>(`doc-scores:${templateId}`, () => docScores(templateId), 4000);
+
 export const useVoiceIdentities = () =>
   usePolled<VoiceIdentity[]>("voice-identities", listVoiceIdentities, 4000);
 
@@ -556,7 +596,7 @@ export const useCharacterLog = (characterId: string | null) =>
 /** Debounced Hugging Face search for the Discover panel. Runs when `params`
  *  change (400 ms after the last one) and `enabled`; not polled. */
 export function useRegistrySearch(params: RegistrySearchParams, enabled: boolean) {
-  const [result, setResult] = useState<RegistrySearchResult | null>(null);
+  const [result, setResult] = useState<RegistryHits | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const key = JSON.stringify(params);
@@ -577,7 +617,7 @@ export function useRegistrySearch(params: RegistrySearchParams, enabled: boolean
             setError(null);
           }
         })
-        .catch((e) => alive && setError(e instanceof Error ? e.message : String(e)))
+        .catch((e) => alive && setError(humanize(e)))
         .finally(() => alive && setLoading(false));
     }, 400);
     return () => {
@@ -618,7 +658,7 @@ export function useCivitaiSearch(params: CivitaiSearchParams, enabled: boolean) 
             setError(null);
           }
         })
-        .catch((e) => alive && setError(e instanceof Error ? e.message : String(e)))
+        .catch((e) => alive && setError(humanize(e)))
         .finally(() => alive && setLoading(false));
     }, 400);
     return () => {

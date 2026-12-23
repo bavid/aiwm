@@ -154,7 +154,11 @@ fn ensure_parent(path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Windows paths ignore case and mix separators; elsewhere both matter.
 fn same_dir(a: &Path, b: &Path) -> bool {
+    if !cfg!(windows) {
+        return a.components().eq(b.components());
+    }
     let norm = |p: &Path| {
         p.to_string_lossy()
             .replace('/', "\\")
@@ -195,10 +199,13 @@ fn remove_junction(link_dir: &Path) -> Result<()> {
 
 #[cfg(not(windows))]
 pub(crate) fn create_junction(target_dir: &Path, link_dir: &Path) -> Result<()> {
-    // Non-Windows is dev-only; a symlink stands in for a junction.
+    // Elsewhere a symlink does what a junction does.
     ensure_parent(link_dir)?;
-    if link_dir.exists() {
-        return Ok(());
+    if let Ok(current) = std::fs::read_link(link_dir) {
+        if same_dir(&current, target_dir) {
+            return Ok(());
+        }
+        remove_junction(link_dir)?; // wrong target — replace it
     }
     std::os::unix::fs::symlink(target_dir, link_dir)
         .map_err(|e| link_err(format!("symlink {}: {e}", link_dir.display())))

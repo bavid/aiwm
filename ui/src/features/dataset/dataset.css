@@ -2,9 +2,11 @@
   display: grid;
   grid-template-columns: minmax(360px, 1fr) minmax(0, 1.8fr);
   gap: var(--space-4);
-  max-width: 1720px;
-  margin: 0 auto;
   align-items: start;
+}
+
+.dataset > h1 {
+  grid-column: 1 / -1;
 }
 
 .dataset__form-card {
@@ -33,12 +35,6 @@
   line-height: 1.6;
 }
 
-.dataset__err {
-  margin: var(--space-2) 0 0;
-  color: var(--load-crit);
-  font-size: var(--text-sm);
-}
-
 .dataset__done {
   margin: var(--space-2) 0 0;
   color: var(--load-ok);
@@ -51,51 +47,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.datasetform__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.datasetform__field--inline {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-/* The field's caption. Holds either plain text or (where a `?` hint sits
-   next to it) a `<label for>` and the hint, so it is a small flex row. */
-.datasetform__field > span {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.datasetform__field > span > label {
-  cursor: default;
-}
-
-.datasetform__field input {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-}
-
-.datasetform__field input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
 }
 
 .datasetform__row {
@@ -117,6 +68,7 @@
 .datasetform__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
   gap: var(--space-2) var(--space-3);
 }
 
@@ -143,45 +95,6 @@
   flex-shrink: 0;
 }
 
-.datasetform__go {
-  margin-top: var(--space-1);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity var(--dur) var(--ease);
-}
-
-.datasetform__go:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.chip {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition:
-    color var(--dur) var(--ease),
-    border-color var(--dur) var(--ease);
-}
-
-.chip:hover {
-  color: var(--text);
-}
-
-.chip[aria-pressed="true"] {
-  color: var(--accent);
-  border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
-}
-
 /* --- run history --- */
 
 .dataset__history {
@@ -194,8 +107,6 @@
 
 .dataset__history-label {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 
@@ -229,7 +140,6 @@
   background: var(--surface-2);
   color: var(--muted);
   font-size: var(--text-xs);
-  text-transform: uppercase;
 }
 
 .dataset__state[data-state="running"],
@@ -274,37 +184,6 @@
   margin: 0;
 }
 
-/* --- selects share the input look --- */
-
-.datasetform__field select,
-.datasetform__field--inline select {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-}
-
-.datasetform__field select:focus-visible,
-.datasetform__field--inline select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.datasetform__field--inline input[type="text"] {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-}
-
 /* --- captioning fieldset --- */
 
 .datasetform__captioning {
@@ -325,8 +204,6 @@
 .datasetform__captioning legend {
   padding: 0 var(--space-2);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 
@@ -364,8 +241,6 @@
 .dataset__toolbar-label {
   margin-right: var(--space-2);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 

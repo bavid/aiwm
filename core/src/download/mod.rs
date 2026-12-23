@@ -26,7 +26,7 @@ use crate::model::{import_model, ImportRequest};
 mod origin;
 
 use crate::runtime::download::hex;
-use crate::{CoreError, Result};
+use crate::{CoreError, Edition, Result};
 pub use origin::{DownloadOrigin, DownloadOriginDto};
 
 /// Transport retries (each resumes from the partial file) before a download is
@@ -63,6 +63,21 @@ pub struct EnqueueRequest {
     /// Where the file comes from and which base it is made for — recorded
     /// on the model at import. [`DownloadOrigin::default`] = nothing known.
     pub origin: DownloadOrigin,
+}
+
+const NOT_IN_THIS_EDITION: &str = "the Business edition does not download from civitai.red";
+
+/// The usual limit of ten, and never to a place this edition does not load from.
+fn redirects() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|attempt| {
+        if !Edition::BUILT.allows_url(attempt.url().as_str()) {
+            attempt.error(NOT_IN_THIS_EDITION)
+        } else if attempt.previous().len() >= 10 {
+            attempt.error("too many redirects")
+        } else {
+            attempt.follow()
+        }
+    })
 }
 
 /// The queue + the single-slot worker.
@@ -196,6 +211,9 @@ impl DownloadManager {
     pub async fn enqueue(&self, req: EnqueueRequest) -> Result<Download> {
         if self.is_offline() {
             return Err(err("offline mode is on — cannot download"));
+        }
+        if !Edition::BUILT.allows_url(&req.url) {
+            return Err(err(NOT_IN_THIS_EDITION));
         }
         let _guard = self.enqueue_lock.lock().await;
         if let Some(active) = self.active_with_sha256(req.sha256.as_deref()).await? {
@@ -428,6 +446,14 @@ impl DownloadManager {
                 .await?;
             return Ok(());
         }
+        // Queued by the other edition, which may use the same data folder.
+        if !Edition::BUILT.allows_url(&d.url) {
+            self.db
+                .downloads()
+                .set_state(&d.id, DownloadState::Failed, Some(NOT_IN_THIS_EDITION))
+                .await?;
+            return Ok(());
+        }
         let dest = PathBuf::from(&d.dest_path);
         if let Some(parent) = dest.parent() {
             tokio::fs::create_dir_all(parent)
@@ -554,6 +580,7 @@ impl DownloadManager {
 
         let client = reqwest::Client::builder()
             .user_agent(concat!("aiwm/", env!("CARGO_PKG_VERSION")))
+            .redirect(redirects())
             .build()
             .map_err(|e| Stopped::Transport(err(e)))?;
         let mut req = client.get(&d.url);

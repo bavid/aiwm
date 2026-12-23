@@ -17,6 +17,21 @@ neu zu implementieren.
 
 ## Status
 
+**Refactoring UI und Core (22.12.2026, Branch `refactor/ui-and-core`).** Kein
+neues Feature, Verhalten bewusst gleich:
+
+- **UI-Testnetz:** vitest + Testing Library, Smoke-Test je Ansicht, Teil von
+  `scripts/check.ps1`.
+- **Daten:** ein geteilter Poll pro Endpunkt (`ui/src/lib/polled-store.ts`).
+- **Bausteine:** `ui/src/styles/controls.css` (Knöpfe, Chips, Felder),
+  Rückfragen in der App statt `window.confirm` (`useConfirm`), Bild und Video
+  auf gemeinsamer Basis (`ui/src/features/studio/`).
+- **Aufbau:** Menü in Gruppen (`ui/src/shell/`), Bibliothek gruppiert und
+  durchsuchbar, alle Seiten mit demselben linken Rand.
+- **Core:** `api/handlers/` mit einem Modul je Bereich; `orchestrator/engine.rs`
+  behält den Zustandsautomaten, `engine/target.rs` wählt Modell und VRAM,
+  `engine/bodies.rs` enthält die Arbeit je Job-Typ.
+
 **Phase 1 (Fundament) abgeschlossen.** Der Kern steht und ist getestet; es gibt
 noch keine echte AI-Capability (die kommt ab Phase 2).
 

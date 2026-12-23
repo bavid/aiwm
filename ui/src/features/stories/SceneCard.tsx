@@ -13,6 +13,7 @@ import {
 import { generateImage } from "./generateImage";
 import { JobImage } from "./JobImage";
 import { sceneImagePrompt } from "./storyPrompts";
+import { useConfirm } from "../../lib/use-confirm";
 
 /** One Scene card in the Timeline: the canonical image with dialogue
  *  rendered as UI overlay text (never baked into the image -- a hard
@@ -36,6 +37,7 @@ export function SceneCard({
   onEdit: () => void;
   onChanged: () => void;
 }) {
+  const confirm = useConfirm();
   const [generating, setGenerating] = useState(false);
   const generateId = useId();
 
@@ -72,9 +74,14 @@ export function SceneCard({
   };
 
   const remove = async () => {
-    if (!window.confirm("Delete this scene? This cannot be undone.")) return;
-    await deleteScene(scene.id);
-    onChanged();
+    const isDeleted = await confirm({
+      title: "Delete this scene?",
+      body: "This cannot be undone.",
+      confirmLabel: "Delete scene",
+      tone: "danger",
+      action: () => deleteScene(scene.id),
+    });
+    if (isDeleted) onChanged();
   };
 
   return (
@@ -84,10 +91,10 @@ export function SceneCard({
         {scene.redline && <span className="scene-card__redline">{scene.redline}</span>}
         {locationName && <span className="badge badge--soft">{locationName}</span>}
         <div className="scene-card__head-actions">
-          <button type="button" onClick={onEdit}>
+          <button type="button" className="btn btn--sm" onClick={onEdit}>
             Edit
           </button>
-          <button type="button" className="tile__delete" onClick={remove}>
+          <button type="button" className="btn btn--sm btn--stop" onClick={remove}>
             Delete
           </button>
         </div>
@@ -107,7 +114,13 @@ export function SceneCard({
       </div>
 
       <div className="scene-card__image-actions">
-        <button id={generateId} type="button" onClick={generate} disabled={generating}>
+        <button
+          id={generateId}
+          type="button"
+          className="btn btn--sm"
+          onClick={generate}
+          disabled={generating}
+        >
           {generating ? "Generating…" : canonical ? "Generate alternate" : "Generate image"}
           {anchorJobId && !generating && " (anchored)"}
           {anchorJobId && !generating && (

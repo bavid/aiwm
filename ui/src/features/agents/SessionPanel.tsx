@@ -12,6 +12,7 @@ import {
 import { approvalDomId, clockOf, SESSION_STATE } from "./labels";
 import { groupEvents, type PermissionBlock } from "./transcript";
 import { TranscriptBlock } from "./TranscriptView";
+import { humanize } from "../../lib/errors";
 
 const POLL_MS = 700;
 const TERMINAL: AgentSessionState[] = ["stopped", "failed"];
@@ -104,7 +105,7 @@ export function SessionPanel({
       await agentSessionMessage(sessionId, text);
       setMessage("");
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      setActionError(humanize(err));
     }
   };
 
@@ -114,7 +115,7 @@ export function SessionPanel({
     try {
       await agentSessionPermission(sessionId, requestId, decision);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      setActionError(humanize(err));
       setDecisions((m) => {
         const n = new Map(m);
         n.delete(requestId);
@@ -182,7 +183,7 @@ export function SessionPanel({
         )}
       </div>
 
-      {actionError && <p className="agents__err">{actionError}</p>}
+      {actionError && <p className="error-text">{actionError}</p>}
 
       {!terminal && (
         <form
@@ -218,7 +219,7 @@ export function SessionPanel({
             }}
           />
           <div className="agents__composer-actions">
-            <button type="submit" disabled={!message.trim() || state !== "idle"}>
+            <button type="submit" className="btn btn--primary" disabled={!message.trim() || state !== "idle"}>
               Send
             </button>
             <HelpHint area="agents" setting="approvals" />
@@ -235,7 +236,7 @@ export function SessionPanel({
             The transcript stays until you close it; closing it frees the panel for the next
             session.
           </p>
-          <button ref={closeRef} type="button" className="agents__newbtn" onClick={onClosed}>
+          <button ref={closeRef} type="button" className="btn" onClick={onClosed}>
             Close transcript
           </button>
         </div>

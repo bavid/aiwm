@@ -83,7 +83,7 @@ export function Packages({ onViewDownloads, onAddModels }: Props) {
         </span>
         {detected.length > 0 && (
           <span className="pkgv-save">
-            <button type="button" className="pkg__alt" onClick={() => setSaving(true)}>
+            <button type="button" className="btn" onClick={() => setSaving(true)}>
               Save detected families (<span className="numeric">{detected.length}</span>)
             </button>
             <HelpHint area="models" setting="save-detected" />
@@ -106,7 +106,7 @@ export function Packages({ onViewDownloads, onAddModels }: Props) {
             No image or video models yet. Get a stack under Add models, or search Civitai in
             Discover — Get there brings the base along with a LoRA.
           </p>
-          <button type="button" className="pkg__go" onClick={onAddModels}>
+          <button type="button" className="btn btn--primary" onClick={onAddModels}>
             Go to Add models
           </button>
         </div>

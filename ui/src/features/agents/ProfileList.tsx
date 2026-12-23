@@ -178,7 +178,7 @@ function ProfileRow({
           <>
             <button
               type="button"
-              className="prof__go"
+              className="btn btn--primary btn--sm"
               onClick={onStart}
               disabled={blocked != null}
               aria-describedby={blocked ? noteId : undefined}

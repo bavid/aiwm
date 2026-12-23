@@ -2,26 +2,15 @@ import { useMemo, useState } from "react";
 import { useJobs } from "../../lib/hooks";
 import {
   enqueueDownload,
-  registryModel,
   type Job,
   type UpgradeCandidate,
   type UpgradeReport,
 } from "../../lib/ipc";
 import { FitBadge } from "./FitBadge";
-import { fitTierRank, type FitTier } from "./fit-utils";
+import { compactCount } from "../../lib/units";
 
 const ACTIVE = new Set(["queued", "scheduled", "blocked", "preparing", "running", "post"]);
 
-/** Ranking for the *unattended* pick below — deliberately not the display
- *  rank. The badge list puts `unknown` ahead of `red` so a human scanning it
- *  sees the unjudged file before the hopeless one; an automatic download must
- *  not read that as "unknown beats too big". A file the core could not size
- *  could be anything at all, so it must never outrank a file that is merely
- *  known to be too big — both come last, and the smaller one wins. */
-const pickRank = (level: FitTier): number => Math.min(fitTierRank(level), 2);
-
-const count = (n: number) =>
-  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${n}`;
 const params = (n: number | null) =>
   n == null ? "" : n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : `${(n / 1e6).toFixed(0)}M`;
 
@@ -99,21 +88,12 @@ function Candidate({ c }: { c: UpgradeCandidate }) {
   const download = async () => {
     setDl("working");
     try {
-      const details = await registryModel(c.id);
-      const files = details.files
-        .filter((f) => f.quant && !f.shard)
-        .sort((a, b) => pickRank(a.fit.level) - pickRank(b.fit.level) || a.size_bytes - b.size_bytes);
-      const pick = files[0];
-      if (!pick || c.gated) {
-        setDl("error");
-        return;
-      }
       await enqueueDownload({
-        url: pick.download_url,
-        filename: pick.path,
-        model_type: c.format === "gguf" ? "chat" : "checkpoint",
-        sha256: pick.sha256 ?? undefined,
-        size_bytes: pick.size_bytes,
+        url: c.file.download_url,
+        filename: c.file.path,
+        model_type: c.file.model_type,
+        sha256: c.file.sha256 ?? undefined,
+        size_bytes: c.file.size_bytes,
       });
       setDl("queued");
     } catch {
@@ -123,7 +103,7 @@ function Candidate({ c }: { c: UpgradeCandidate }) {
 
   return (
     <li className="up__cand">
-      <FitBadge fit={c.fit} subject={c.id} />
+      <FitBadge fit={c.fit} vramMb={c.file.vram_mb} subject={c.id} />
       <a
         className="up__id"
         href={`https://huggingface.co/${c.id}`}
@@ -133,7 +113,7 @@ function Candidate({ c }: { c: UpgradeCandidate }) {
         {c.id}
       </a>
       <span className="up__meta numeric">
-        {params(c.param_count) && `${params(c.param_count)} · `}↓ {count(c.downloads)}
+        {params(c.param_count) && `${params(c.param_count)} · `}↓ {compactCount(c.downloads)}
         {c.last_modified && ` · ${c.last_modified.slice(0, 7)}`}
       </span>
       <span className="up__why">{c.why}</span>
@@ -142,7 +122,7 @@ function Candidate({ c }: { c: UpgradeCandidate }) {
       {!c.installed && !c.gated && (
         <button
           type="button"
-          className="discover__dlbtn"
+          className="btn btn--primary btn--sm"
           disabled={dl === "queued" || dl === "working"}
           onClick={download}
         >

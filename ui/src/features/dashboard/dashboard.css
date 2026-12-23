@@ -2,40 +2,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-5);
-}
-
-.card--wide {
-  grid-column: 1 / -1;
-}
-
-.card--gpu {
-  border-color: color-mix(in oklab, var(--accent) 35%, var(--border));
-}
-
-.card__head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.card__head h2 {
-  font-size: var(--text-md);
-}
-
-.card__sub {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  margin-left: auto;
+  padding: var(--space-6);
 }
 
 .dash__jobs-link {
@@ -72,7 +39,10 @@
 }
 
 .stat__value {
-  font-size: var(--text-lg);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
 }
 
 /* jobs table */
@@ -86,10 +56,8 @@
 .jobs th {
   text-align: left;
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 600;
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border);
 }
@@ -123,20 +91,6 @@
 }
 .job-state[data-state="cancelled"] {
   color: var(--muted);
-}
-
-.job-cancel {
-  padding: 1px var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.job-cancel:hover:not(:disabled) {
-  color: var(--load-crit);
-  border-color: color-mix(in oklab, var(--load-crit) 40%, var(--border));
 }
 
 /* setup checklist */
@@ -224,7 +178,7 @@
 .usage-bar__track {
   flex: 1;
   width: 100%;
-  max-width: 28px;
+  max-width: 56px;
   display: flex;
   align-items: flex-end;
   background: var(--surface-2);
@@ -235,7 +189,7 @@
 .usage-bar__fill {
   width: 100%;
   min-height: 2px;
-  background: var(--accent);
+  background: var(--tone-image);
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   transition: height var(--dur) var(--ease);
 }
@@ -322,27 +276,6 @@
   gap: var(--space-2);
 }
 
-.resident-row__unload-btn {
-  flex: none;
-  background: none;
-  border: 1px solid var(--border);
-  color: var(--muted);
-  border-radius: var(--radius-sm);
-  padding: 2px var(--space-2);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.resident-row__unload-btn:hover {
-  color: var(--text);
-  border-color: var(--load-crit);
-}
-
-.resident-row__unload-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .resident-row__unload-err {
   color: var(--load-crit);
   font-size: var(--text-xs);
@@ -386,57 +319,8 @@
   font-weight: 600;
 }
 
-/* capabilities */
-
-.capabilities {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-3);
-}
-
-.capability {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  text-align: left;
-  cursor: not-allowed;
-  opacity: 0.6;
-  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
-}
-
-.capability:not(:disabled) {
-  cursor: pointer;
-  opacity: 1;
-  border-color: color-mix(in oklab, var(--accent) 35%, var(--border));
-}
-
-.capability:not(:disabled):hover {
-  background: var(--surface);
-  border-color: var(--accent);
-}
-
-.capability__label {
-  font-weight: 600;
-}
-
-.capability__hint {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.capability:not(:disabled) .capability__hint {
-  color: var(--accent);
-}
-
 @media (max-width: 720px) {
   .dash {
     grid-template-columns: 1fr;
-  }
-  .capabilities {
-    grid-template-columns: repeat(2, 1fr);
   }
 }

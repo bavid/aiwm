@@ -13,6 +13,7 @@ import {
   snapDenoise,
   type HiresFixSettings,
 } from "./hires-fix";
+import "./hires-fix.css";
 
 type Props = {
   value: HiresFixSettings;
@@ -60,8 +61,8 @@ export function HiresFixField({ value, onChange, width, height, steps }: Props) 
 
       {value.enabled && (
         <>
-          <div className="imgform__grid">
-            <div className="imgform__field">
+          <div className="studio__grid">
+            <div className="field">
               <span>
                 <label htmlFor={scaleId}>Scale</label>
                 <HelpHint area="image" setting="hires-scale" describes={scaleId} />
@@ -78,7 +79,7 @@ export function HiresFixField({ value, onChange, width, height, steps }: Props) 
                 ))}
               </select>
             </div>
-            <div className="imgform__field">
+            <div className="field">
               <span>
                 <label htmlFor={denoiseId}>Denoise</label>
                 {/* The slider itself announces its value, so the visible
@@ -124,7 +125,7 @@ export function HiresFixField({ value, onChange, width, height, steps }: Props) 
               The parent owns every value, so nothing is lost by unmounting. */}
           {advancedOpen && (
             <div className="hiresfix__adv" id={advancedId}>
-              <div className="imgform__field">
+              <div className="field">
                 <span>
                   <label htmlFor={stepsId}>Steps</label>
                   <HelpHint area="image" setting="hires-steps" describes={stepsId} />
@@ -143,7 +144,7 @@ export function HiresFixField({ value, onChange, width, height, steps }: Props) 
                   }}
                 />
               </div>
-              <div className="imgform__field">
+              <div className="field">
                 <span>
                   <label htmlFor={methodId}>Upscale method</label>
                   <HelpHint area="image" setting="hires-upscale-method" describes={methodId} />

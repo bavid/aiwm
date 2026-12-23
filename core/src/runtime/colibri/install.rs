@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use super::{colibri_err, RUNTIME_ID};
-use crate::runtime::download::{download_verified, extract_zip, Archive};
+use crate::runtime::download::{download_verified, extract, Archive};
 use crate::{CoreError, Result};
 
 /// Pinned Colibri release tag. Bump this together with the digest below; it
@@ -20,10 +20,18 @@ use crate::{CoreError, Result};
 pub const PINNED_BUILD: &str = "v1.10.2";
 const RELEASE_BASE: &str = "https://github.com/JustVugg/colibri/releases/download";
 
+#[cfg(windows)]
 const PINNED_ARCHIVE: Archive<'static> = Archive {
     name: "colibri-v1.10.2-windows-x86_64.zip",
     sha256: "8dcad7b5806b9c54e85f04e54a65f280b43583e5eca0c59512ae23b43d19e051",
     size: 4_514_496,
+};
+
+#[cfg(not(windows))]
+const PINNED_ARCHIVE: Archive<'static> = Archive {
+    name: "colibri-v1.10.2-linux-x86_64.tar.gz",
+    sha256: "f9d21a99eb4c02f0f75c2ecddb735faf2043d2c6caa229e5ee62f50763cdfdec",
+    size: 1_956_091,
 };
 
 /// Total bytes the archive weighs — surfaced in the UI ("~4.3 MB").
@@ -97,7 +105,7 @@ where
     })
     .await?;
     on_progress(InstallPhase::Extracting, archive.size, archive.size);
-    extract_zip(&zip_path, &target).await?;
+    extract(&zip_path, &target).await?;
     let _ = tokio::fs::remove_dir_all(&staging).await;
 
     if !launcher.is_file() {
@@ -146,7 +154,7 @@ mod tests {
         use sha2::{Digest, Sha256};
 
         let zip = make_zip(&[
-            ("coli.cmd", b"@echo off\r\npython coli %*"),
+            (LAUNCHER, b"@echo off\r\npython coli %*"),
             ("colibri.exe", b"MZ real-ish"),
             ("olmoe.exe", b"MZ olmoe"),
             ("web/dist/index.html", b"<html></html>"),

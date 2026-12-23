@@ -130,7 +130,12 @@ für den Sidecar. Schritte, deren Toolchain fehlt, werden übersprungen.
 
 ## CI
 
-`.github/workflows/ci.yml` fährt denselben Gate auf `windows-latest` — greift nur,
+Unter Linux prüft `scripts/check.sh` alles, was dort läuft (Core, UI, Sidecar;
+nicht die Tauri-Hülle), und `scripts/start.sh` startet AIWM im Browser. Docker:
+[DOCKER.md](DOCKER.md).
+
+`.github/workflows/ci.yml` fährt denselben Gate auf `windows-latest` und
+`scripts/check.sh` auf `ubuntu-24.04` — greift nur,
 falls das Repo je ein GitHub-Remote bekommt.
 
 ## Installierte Versionen (Stand WP-0)

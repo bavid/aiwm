@@ -15,6 +15,7 @@ import {
   runtimeName,
   type CodingModel,
 } from "./labels";
+import { humanize } from "../../lib/errors";
 
 /** Opens a real, independent terminal running OpenCode or Hermes against a
  *  pinned local model — distinct from the embedded sessions above: the person
@@ -58,7 +59,7 @@ export function LauncherPanel({
       });
       refetch();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -109,13 +110,13 @@ export function LauncherPanel({
             <dd className="numeric">{status.base_url}</dd>
           </dl>
           {status.warning && <p className="launcher__warn">{status.warning}</p>}
-          <button type="button" onClick={stop} disabled={busy}>
+          <button type="button" className="btn" onClick={stop} disabled={busy}>
             {busy ? "Releasing…" : "Stop & release model"}
           </button>
         </div>
       ) : (
         <div className="launcher__form">
-          <div className="profform__field">
+          <div className="field">
             <span>
               <label htmlFor={toolId}>Tool</label>
               <HelpHint area="agents" setting="launcher" describes={toolId} />
@@ -140,7 +141,7 @@ export function LauncherPanel({
             </p>
           )}
 
-          <div className="profform__field">
+          <div className="field">
             <span>
               <label htmlFor={modelFieldId}>Coding model</label>
               <HelpHint area="agents" setting="coding-model" describes={modelFieldId} />
@@ -166,7 +167,7 @@ export function LauncherPanel({
             </p>
           )}
 
-          <div className="profform__field">
+          <div className="field">
             <span>
               <label htmlFor={workspaceId}>Workspace folder</label>
               <HelpHint area="agents" setting="workspace" describes={workspaceId} />
@@ -183,6 +184,7 @@ export function LauncherPanel({
 
           <button
             type="button"
+            className="btn btn--primary"
             onClick={launch}
             disabled={busy || !workspace.trim() || !rtInstalled}
           >
@@ -190,7 +192,7 @@ export function LauncherPanel({
           </button>
         </div>
       )}
-      {err && <p className="agents__err">{err}</p>}
+      {err && <p className="error-text">{err}</p>}
     </section>
   );
 }

@@ -3,6 +3,8 @@
 //! same functions the loopback HTTP server uses, so both transports return
 //! identical JSON.
 
+mod doc_models;
+
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
@@ -133,7 +135,7 @@ async fn list_agent_runtimes(
 async fn registry_search(
     app: tauri::State<'_, Arc<App>>,
     params: RegistrySearchDto,
-) -> Result<Fetched<Vec<RemoteModel>>, String> {
+) -> Result<Fetched<Vec<aiwm_core::api::dto::RegistryHitDto>>, String> {
     to_ipc(handlers::registry_search(&app, params).await)
 }
 
@@ -1346,6 +1348,18 @@ fn try_run() -> anyhow::Result<()> {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            doc_models::add_doc_items,
+            doc_models::create_doc_template,
+            doc_models::delete_doc_item,
+            doc_models::delete_doc_template,
+            doc_models::doc_item,
+            doc_models::doc_items,
+            doc_models::doc_overview,
+            doc_models::doc_scores,
+            doc_models::doc_xrechnung,
+            doc_models::save_doc_values,
+            doc_models::start_doc_job,
+            doc_models::update_doc_template,
             about,
             get_telemetry,
             get_settings,

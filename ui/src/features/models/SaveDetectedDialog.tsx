@@ -136,7 +136,7 @@ export function SaveDetectedDialog({ rows: initialRows, onClose, onSaved }: Prop
           {phase.kind !== "done" && (
             <button
               type="button"
-              className="pkg__go"
+              className="btn btn--primary"
               disabled={busy || picked.size === 0}
               onClick={save}
             >

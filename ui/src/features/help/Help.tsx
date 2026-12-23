@@ -7,11 +7,13 @@ import {
   searchHelp,
   settingDomId,
   topicDomId,
+  visibleSettings,
   type HelpArea,
   type HelpBlock,
   type HelpSetting,
   type HelpTopic,
 } from "../../help/index.ts";
+import { useAdultAllowed } from "../../lib/hooks";
 import type { HelpFocus } from "../../help/HelpContext.ts";
 import "./help.css";
 
@@ -202,8 +204,9 @@ export function Help({ focus, onFocusConsumed }: Props) {
     return () => window.clearTimeout(timer);
   }, [flashId]);
 
+  const isAdultAllowed = useAdultAllowed();
   const isSearching = query.trim() !== "";
-  const results = useMemo(() => searchHelp(query), [query]);
+  const results = useMemo(() => searchHelp(query, isAdultAllowed), [query, isAdultAllowed]);
   const area = HELP_AREAS.find((a) => a.id === section) ?? HELP_AREAS[0];
 
   const status = !isSearching
@@ -215,7 +218,7 @@ export function Help({ focus, onFocusConsumed }: Props) {
   return (
     <div className="help">
       <header className="help__head">
-        <h2>Help</h2>
+        <h1>Help</h1>
         <div className="help__search">
           <label htmlFor={searchId} className="visually-hidden">
             Search the help
@@ -272,7 +275,7 @@ export function Help({ focus, onFocusConsumed }: Props) {
                 key={topic.id}
                 topic={topic}
                 query=""
-                settings={topic.settings ?? []}
+                settings={visibleSettings(topic, isAdultAllowed)}
                 showBody
                 flashId={flashId}
               />

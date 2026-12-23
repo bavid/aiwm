@@ -73,7 +73,7 @@ export function Jobs() {
   return (
     <section className="card card--wide jobspage">
       <header className="card__head">
-        <h2>Jobs</h2>
+        <h1>Jobs</h1>
         <span className="card__sub numeric">{filtered.length}</span>
       </header>
 
@@ -167,7 +167,7 @@ function CancelButton({ id, onDone }: { id: string; onDone: () => void }) {
     }
   };
   return (
-    <button type="button" className="job-cancel" onClick={click} disabled={busy}>
+    <button type="button" className="btn btn--sm btn--stop" onClick={click} disabled={busy}>
       {busy ? "…" : "Cancel"}
     </button>
   );

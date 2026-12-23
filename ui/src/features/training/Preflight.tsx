@@ -146,7 +146,7 @@ export function Preflight({ status, profile, onStatusChanged }: Props) {
                 </button>
               </p>
             )}
-            {installError && <p className="training__err">{installError}</p>}
+            {installError && <p className="error-text">{installError}</p>}
           </>
         )}
       </Item>

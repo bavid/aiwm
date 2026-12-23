@@ -182,7 +182,7 @@ export function LoraHistory({
         </div>
       </header>
 
-      {error && <p className="training__err">{error}</p>}
+      {error && <p className="error-text">{error}</p>}
 
       {lineage === null && !error ? (
         <p className="muted">Loading history…</p>

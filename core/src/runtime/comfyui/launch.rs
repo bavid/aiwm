@@ -274,15 +274,15 @@ mod tests {
 
     fn dirs() -> ComfyDirs {
         ComfyDirs {
-            base: PathBuf::from("C:\\aiwm\\comfyui-data"),
-            output: PathBuf::from("C:\\aiwm\\outputs"),
-            models_store: PathBuf::from("E:\\AI\\models"),
+            base: PathBuf::from("C:/aiwm/comfyui-data"),
+            output: PathBuf::from("C:/aiwm/outputs"),
+            models_store: PathBuf::from("E:/AI/models"),
         }
     }
 
     #[test]
     fn model_paths_yaml_maps_image_and_video_kinds() {
-        let body = model_paths_yaml_body(Path::new("E:\\AI\\models"));
+        let body = model_paths_yaml_body(Path::new("E:/AI/models"));
         assert!(body.contains("aiwm:"));
         assert!(body.contains("base_path: E:/AI/models/image"));
         assert!(body.contains("checkpoints: checkpoints/"));
@@ -307,7 +307,7 @@ mod tests {
         // "checkpoints" category needs to see that folder too, or an LTX file
         // imported through AIWM is invisible to the node that loads it
         // ("ckpt_name: '...' not in [...]").
-        let body = model_paths_yaml_body(Path::new("E:\\AI\\models"));
+        let body = model_paths_yaml_body(Path::new("E:/AI/models"));
         assert!(body.contains("base_path: E:/AI/models/video/diffusion_models"));
         assert!(body.contains("checkpoints: ./"));
     }
@@ -318,7 +318,7 @@ mod tests {
         // image/checkpoints -- but they hold only the diffusion model and load
         // through `UNETLoader`, which lists `diffusion_models` only
         // ("unet_name: '...' not in [...]").
-        let body = model_paths_yaml_body(Path::new("E:\\AI\\models"));
+        let body = model_paths_yaml_body(Path::new("E:/AI/models"));
         let block = body
             .split("aiwm_image_checkpoints_as_unet:")
             .nth(1)
@@ -371,8 +371,8 @@ mod tests {
     #[test]
     fn spawn_spec_for_a_real_checkout_runs_python_with_main_and_flags() {
         let launch = ComfyLaunch {
-            program: PathBuf::from("C:\\c\\.venv\\Scripts\\python.exe"),
-            main: Some(PathBuf::from("C:\\c\\ComfyUI\\main.py")),
+            program: PathBuf::from("C:/c/.venv/Scripts/python.exe"),
+            main: Some(PathBuf::from("C:/c/ComfyUI/main.py")),
             extra_args: vec!["--reserve-vram".into()],
         };
         let opts = ComfyOptions {
@@ -381,15 +381,18 @@ mod tests {
         };
         let spec = build_spawn_spec(&launch, 48311, &dirs(), &opts);
         assert_eq!(spec.program, launch.program);
-        assert_eq!(spec.cwd, Some(PathBuf::from("C:\\c\\ComfyUI")));
+        assert_eq!(spec.cwd, Some(PathBuf::from("C:/c/ComfyUI")));
         let joined = spec.args.join(" ");
-        assert!(joined.starts_with("C:\\c\\ComfyUI\\main.py"));
+        assert!(joined.starts_with("C:/c/ComfyUI/main.py"));
         assert!(joined.contains("--listen 127.0.0.1"));
         assert!(joined.contains("--port 48311"));
-        assert!(joined.contains("--base-directory C:\\aiwm\\comfyui-data"));
-        assert!(joined.contains("--output-directory C:\\aiwm\\outputs"));
-        assert!(joined
-            .contains("--extra-model-paths-config C:\\aiwm\\comfyui-data\\aiwm-model-paths.yaml"));
+        assert!(joined.contains("--base-directory C:/aiwm/comfyui-data"));
+        assert!(joined.contains("--output-directory C:/aiwm/outputs"));
+        let paths_file = Path::new("C:/aiwm/comfyui-data").join("aiwm-model-paths.yaml");
+        assert!(joined.contains(&format!(
+            "--extra-model-paths-config {}",
+            paths_file.display()
+        )));
         assert!(joined.contains("--disable-auto-launch"));
         assert!(joined.contains("--dont-print-server"));
         // launch.extra_args, then the options' VRAM flag, last.
@@ -422,7 +425,7 @@ mod tests {
         std::fs::create_dir_all(&comfy).unwrap();
         std::fs::write(comfy.join("main.py"), b"x").unwrap();
 
-        let got = resolve_launch(Path::new("Z:\\nope"), |k| match k {
+        let got = resolve_launch(Path::new("Z:/nope"), |k| match k {
             PYTHON_ENV => Some(python.clone().into()),
             DIR_ENV => Some(comfy.clone().into()),
             _ => None,
@@ -438,7 +441,7 @@ mod tests {
         let exe = tmp.path().join("fake-comfy.exe");
         std::fs::write(&exe, b"x").unwrap();
 
-        let got = resolve_launch(Path::new("Z:\\nope"), |k| {
+        let got = resolve_launch(Path::new("Z:/nope"), |k| {
             (k == PYTHON_ENV).then(|| exe.clone().into())
         })
         .unwrap();

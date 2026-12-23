@@ -2,9 +2,7 @@
 //! decision, `LlamaCppAdapter` spawns the (fake) server, the chat body streams
 //! the answer into `jobs.result`, the job reaches `Completed`.
 //!
-//! Windows only (matches the other runtime integration tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

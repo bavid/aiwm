@@ -1,0 +1,40 @@
+# AIWM in Docker, with the NVIDIA card. Put AIWM_WEB_PASSWORD=... into a file
+# named `.env` next to this one, run `docker compose up -d` and open
+# http://localhost:48160. Without an NVIDIA card use compose.cpu.yaml.
+# docs/DOCKER.md lists the other settings.
+services:
+  aiwm:
+    build:
+      context: .
+      args:
+        # nsfw (everything) or business (no adult models), see docs/EDITIONS.md
+        AIWM_EDITION: "${AIWM_EDITION:-nsfw}"
+    image: "aiwm:${AIWM_EDITION:-nsfw}"
+    restart: unless-stopped
+    ports:
+      # Only this computer. AIWM_BIND opens it to others.
+      - "${AIWM_BIND:-127.0.0.1}:${AIWM_PORT:-48160}:48160"
+    environment:
+      AIWM_WEB_PASSWORD: "${AIWM_WEB_PASSWORD:?set AIWM_WEB_PASSWORD in the file .env}"
+      AIWM_WEB_HOSTS: "${AIWM_WEB_HOSTS:-}"
+      AIWM_OFFLINE: "${AIWM_OFFLINE:-}"
+    volumes:
+      - data:/data
+      # A folder with models you already have works too: AIWM_MODELS=/path
+      - "${AIWM_MODELS:-models}:/models"
+    # Python workers share data through /dev/shm; Docker's 64 MB are too few.
+    shm_size: 2gb
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  data:
+  models:

@@ -16,7 +16,7 @@ const SETTINGS: readonly HelpSetting[] = [
   {
     key: "runtime-setup",
     label: "Set up llama.cpp / ComfyUI",
-    what: "Installs a managed runtime into the runtimes folder: llama.cpp (about 645 MB) or ComfyUI (several GB — PyTorch is a large download).",
+    what: "Installs a managed runtime into the runtimes folder: llama.cpp (650 MB on Windows, 850 MB on Linux) or ComfyUI (several GB — PyTorch is a large download).",
     why: "The app does not ship them; each is set up once, on this machine.",
     effect: "Runs in the background; the row shows downloading / extracting / installing. The button is only shown while the runtime is missing or its last setup failed. ComfyUI's install includes the GGUF and RTX node packs.",
     benefit: "No terminals, no Python environments to manage by hand.",

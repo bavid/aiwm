@@ -11,6 +11,7 @@ import { CONCEPT_REMINDER, ConceptRow } from "./ConceptRow";
 import { fileName } from "./format";
 import { buildSets, type SetGrouping } from "./sets";
 import { tokenWarning } from "./tokens";
+import { humanize } from "../../lib/errors";
 
 /** Keys pressed inside a field belong to that field, not to the set. */
 function isFieldTarget(target: EventTarget | null): boolean {
@@ -146,7 +147,7 @@ export function LearnSets({
       onChanged();
     } catch (e) {
       setStatus(null);
-      setError(String(e));
+      setError(humanize(e));
     }
   };
 
@@ -169,7 +170,7 @@ export function LearnSets({
       setIsCreating(false);
       onChanged();
     } catch (e) {
-      setError(String(e));
+      setError(humanize(e));
     } finally {
       setIsBusy(false);
     }
@@ -216,7 +217,7 @@ export function LearnSets({
     <div className="learn__new">
       {isCreating ? (
         <>
-          <label className="datasetform__field" htmlFor={nameId}>
+          <label className="field" htmlFor={nameId}>
             <span>Name</span>
             <input
               id={nameId}
@@ -226,7 +227,7 @@ export function LearnSets({
               placeholder="Kenji"
             />
           </label>
-          <div className="datasetform__field">
+          <div className="field">
             <span>
               <label htmlFor={tokenId}>Token</label>
               <HelpHint area="dataset" setting="concept" describes={tokenId} />
@@ -241,7 +242,7 @@ export function LearnSets({
             />
           </div>
           {draftWarning && <p className="concepts__warn">{draftWarning}</p>}
-          <label className="datasetform__field" htmlFor={descId}>
+          <label className="field" htmlFor={descId}>
             <span>Description (optional)</span>
             <input
               id={descId}
@@ -285,7 +286,7 @@ export function LearnSets({
               <p className="learn__source">{fileName(current[0].source_path)}</p>
             )}
           </div>
-          <div className="datasetform__field datasetform__field--inline">
+          <div className="field field--inline">
             <span>
               <label htmlFor={groupingId}>Group</label>
               <HelpHint area="dataset" setting="learn-grouping" describes={groupingId} />
@@ -361,7 +362,7 @@ export function LearnSets({
                 Clear
               </button>
               <label
-                className="datasetform__field datasetform__field--inline"
+                className="field field--inline"
                 htmlFor={conceptSelectId}
               >
                 <span className="dataset__toolbar-label">Concept</span>
@@ -413,7 +414,7 @@ export function LearnSets({
         )}
 
         {status && <p className="learn__status">{status}</p>}
-        {error && <p className="dataset__err">{error}</p>}
+        {error && <p className="error-text">{error}</p>}
       </div>
 
       <aside className="learn__summary" aria-label="Concept summary">

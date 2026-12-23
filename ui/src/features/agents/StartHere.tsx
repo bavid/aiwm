@@ -102,7 +102,7 @@ export function StartHere({
               <span className="startstep__hint">{s.hint}</span>
             </span>
             {s.action && (
-              <button type="button" className="agents__step-btn" onClick={s.action}>
+              <button type="button" className="btn btn--primary btn--sm" onClick={s.action}>
                 New profile
               </button>
             )}

@@ -14,16 +14,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  max-width: 1160px;
-  margin: 0 auto;
   width: 100%;
 }
 
 /* --- page header --- */
-
-.agents__head h1 {
-  font-size: var(--text-xl);
-}
 
 .agents__lede {
   margin: var(--space-2) 0 0;
@@ -40,12 +34,6 @@
 .agents h3 {
   font-size: var(--text-sm);
   letter-spacing: 0.01em;
-}
-
-.agents__err {
-  margin: 0;
-  color: var(--load-crit);
-  font-size: var(--text-sm);
 }
 
 /* --- "start here" checklist, and the one-line strip it becomes --- */
@@ -124,22 +112,6 @@
   color: var(--muted);
   font-size: var(--text-xs);
   line-height: 1.5;
-}
-
-.agents__step-btn {
-  flex: none;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.agents__step-btn:hover {
-  background: color-mix(in oklab, var(--accent) 85%, var(--text));
 }
 
 /* The collapsed form of the checklist: everything is in place, so one line.
@@ -278,25 +250,6 @@
   border: 1px solid color-mix(in oklab, var(--load-warn) 40%, var(--border));
   border-radius: var(--radius-sm);
   background: color-mix(in oklab, var(--load-warn) 8%, var(--surface));
-}
-
-.rtsetup__btn {
-  justify-self: flex-start;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.rtsetup__btn:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.rtsetup__btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 /* --- work area: profiles beside the session --- */

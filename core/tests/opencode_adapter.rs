@@ -4,7 +4,6 @@
 //! permission request; after the reply, the tool result, closing text, and
 //! idle. Windows only (matches the other runtime integration tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

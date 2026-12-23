@@ -60,6 +60,9 @@ pub struct GenerationOptions {
     /// a system message says so in the same place it already says everything
     /// else about the generation.
     pub system: Option<String>,
+    /// Hold the answer to this JSON Schema, and let a reasoning model answer
+    /// without thinking first: its thoughts would not fit the schema.
+    pub json_schema: Option<Value>,
 }
 
 impl GenerationOptions {
@@ -72,6 +75,17 @@ impl GenerationOptions {
             seed: Some(0),
             cache_prompt: Some(false),
             system: None,
+            json_schema: None,
+        }
+    }
+
+    /// The same JSON for the same prompt, every time.
+    pub fn json(schema: Value) -> Self {
+        Self {
+            temperature: Some(0.0),
+            seed: Some(0),
+            json_schema: Some(schema),
+            ..Self::default()
         }
     }
 
@@ -121,6 +135,16 @@ fn chat_body(prompt: &str, max_tokens: i32, opts: &GenerationOptions, stream: bo
         }
         if let Some(cache_prompt) = opts.cache_prompt {
             map.insert("cache_prompt".into(), Value::Bool(cache_prompt));
+        }
+        if let Some(schema) = &opts.json_schema {
+            map.insert(
+                "response_format".into(),
+                serde_json::json!({ "type": "json_schema", "json_schema": { "schema": schema } }),
+            );
+            map.insert(
+                "chat_template_kwargs".into(),
+                serde_json::json!({ "enable_thinking": false }),
+            );
         }
     }
     body
@@ -358,6 +382,8 @@ mod tests {
     use axum::routing::{get, post};
     use axum::{Json, Router};
 
+    use serde_json::json;
+
     use super::*;
 
     /// Serve `router` on a fresh loopback port and return that port.
@@ -442,15 +468,13 @@ mod tests {
     }
 
     #[test]
-    fn default_options_keep_the_body_byte_identical() {
+    fn default_options_keep_the_body_unchanged() {
         // Pinned on purpose: every existing caller (chat, agent sessions) must
-        // keep sending exactly this request.
-        let body =
-            serde_json::to_string(&chat_body("hi", 128, &GenerationOptions::default(), true))
-                .unwrap();
+        // keep sending exactly these fields.
+        let body = chat_body("hi", 128, &GenerationOptions::default(), true);
         assert_eq!(
             body,
-            r#"{"max_tokens":128,"messages":[{"content":"hi","role":"user"}],"stream":true}"#
+            json!({"max_tokens":128,"messages":[{"content":"hi","role":"user"}],"stream":true})
         );
     }
 
@@ -463,10 +487,10 @@ mod tests {
             system: Some("Answer in at most three sentences.".into()),
             ..GenerationOptions::default()
         };
-        let body = serde_json::to_string(&chat_body("hi", 128, &opts, true)).unwrap();
+        let body = chat_body("hi", 128, &opts, true);
         assert_eq!(
             body,
-            r#"{"max_tokens":128,"messages":[{"content":"Answer in at most three sentences.","role":"system"},{"content":"hi","role":"user"}],"stream":true}"#
+            json!({"max_tokens":128,"messages":[{"content":"Answer in at most three sentences.","role":"system"},{"content":"hi","role":"user"}],"stream":true})
         );
     }
 
@@ -480,25 +504,28 @@ mod tests {
                 ..GenerationOptions::default()
             };
             assert_eq!(
-                serde_json::to_string(&chat_body("hi", 128, &opts, true)).unwrap(),
-                r#"{"max_tokens":128,"messages":[{"content":"hi","role":"user"}],"stream":true}"#
+                chat_body("hi", 128, &opts, true),
+                json!({"max_tokens":128,"messages":[{"content":"hi","role":"user"}],"stream":true})
             );
         }
     }
 
     #[test]
     fn fixed_length_options_add_the_four_determinism_fields() {
-        let body = serde_json::to_string(&chat_body(
-            "hi",
-            256,
-            &GenerationOptions::fixed_length(),
-            true,
-        ))
-        .unwrap();
+        let body = chat_body("hi", 256, &GenerationOptions::fixed_length(), true);
         assert_eq!(
             body,
-            r#"{"cache_prompt":false,"ignore_eos":true,"max_tokens":256,"messages":[{"content":"hi","role":"user"}],"seed":0,"stream":true,"temperature":0.0}"#
+            json!({"cache_prompt":false,"ignore_eos":true,"max_tokens":256,"messages":[{"content":"hi","role":"user"}],"seed":0,"stream":true,"temperature":0.0})
         );
+    }
+
+    #[test]
+    fn json_options_hold_the_answer_to_the_schema_without_thinking() {
+        let schema = json!({ "type": "object" });
+        let body = chat_body("hi", 9, &GenerationOptions::json(schema.clone()), true);
+        assert_eq!(body["response_format"]["json_schema"]["schema"], schema);
+        assert_eq!(body["chat_template_kwargs"]["enable_thinking"], false);
+        assert_eq!(body["temperature"], 0.0);
     }
 
     /// One SSE line (`data: {…}`) for a content chunk.

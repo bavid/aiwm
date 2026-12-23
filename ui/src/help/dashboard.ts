@@ -1,6 +1,6 @@
 import type { HelpSetting, HelpTopic } from "./types.ts";
 
-/** Dashboard: the meters, what is resident, the queue, the setup checklist.
+/** Home: the tiles, the meters, what is resident, the queue, the setup checklist.
  *  Facts from `features/dashboard/Dashboard.tsx`, `components/Meter.tsx`,
  *  `lib/units.ts` and the scheduler notes in `docs/TODO.md`. */
 
@@ -29,7 +29,7 @@ export const DASHBOARD_TOPICS: readonly HelpTopic[] = [
   {
     id: "purpose",
     area: "dashboard",
-    title: "What the Dashboard is for",
+    title: "What Home is for",
     summary: "The one screen that says what the machine is doing right now: GPU, RAM, disk, what is loaded, what is queued.",
     body: [
       {
@@ -43,17 +43,17 @@ export const DASHBOARD_TOPICS: readonly HelpTopic[] = [
     id: "cards",
     area: "dashboard",
     title: "The cards",
-    summary: "GPU, Host, Resident right now, Usage, Jobs, What do you want to do, Recent activity.",
+    summary: "The tiles, then GPU, Host, Resident right now, Usage, Jobs, Recent activity.",
     body: [
       {
         kind: "list",
         items: [
+          "The tiles — Image, Chat, Video, Voice, Stories and Train. Each opens that workspace; the Chat tile names the model that is already loaded.",
           "GPU — the card's name, VRAM in use versus total (shown in GiB, since memory is reported in MiB), utilisation, temperature, and the Budget: the VRAM the scheduler plans against (Settings → Performance; 0 means \"the whole card\"). When telemetry is unavailable the reason is shown instead.",
           "Host — RAM in use, CPU load, and the model store's drive: used versus total (in decimal GB, the unit file sizes are quoted in).",
           "Resident right now — every runtime (llama.cpp, ComfyUI, Colibri, the sidecars) with its health dot, the models it has loaded, the VRAM it holds, and an Unload button per loaded model.",
           "Usage, last 7 days — jobs created per calendar day, from the last 300 jobs in the history.",
           "Jobs — \"1 running · N queued\", the newest twelve jobs with a Cancel button while they can still be cancelled, and \"View all\" to the Jobs tab.",
-          "What do you want to do? — shortcuts to Chat, Image, Video and Agents.",
           "Recent activity — the last six finished jobs with their state and, for a failure, the error text.",
         ],
       },

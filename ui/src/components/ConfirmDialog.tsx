@@ -91,7 +91,7 @@ export function ConfirmDialog({
         </button>
         <button
           type="button"
-          className="confirm__go"
+          className="btn btn--primary"
           data-tone={tone}
           disabled={isBusy}
           onClick={onConfirm}

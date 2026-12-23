@@ -2,7 +2,7 @@
 //! installers (llama.cpp, ComfyUI, Hermes).
 //!
 //! Stream a file while hashing it, reject on a size or SHA-256 mismatch (and
-//! delete the partial), then unpack the zip. These hit GitHub / PyPI — not
+//! delete the partial), then unpack the archive. These hit GitHub / PyPI — not
 //! `127.0.0.1` — but only ever behind an explicit "set up <runtime>" action,
 //! and every caller refuses first in offline mode (ADR-009).
 
@@ -18,12 +18,19 @@ use crate::{CoreError, Result};
 pub(crate) const UV_RELEASE_BASE: &str =
     "https://github.com/astral-sh/uv/releases/download/0.12.11";
 
-/// `uv-x86_64-pc-windows-msvc.zip` for [`UV_RELEASE_BASE`]. SHA-256 from the
+/// The `uv` archive for [`UV_RELEASE_BASE`] on this platform. SHA-256 from the
 /// release's published `.sha256` sidecar; size from the release asset.
+#[cfg(windows)]
 pub(crate) const UV_ARCHIVE: Archive<'static> = Archive {
     name: "uv-x86_64-pc-windows-msvc.zip",
     sha256: "e94225dea91e051472847bd6d146d7d66c4f54ffcd1f106678866a99580845f9",
     size: 16_996_332,
+};
+#[cfg(not(windows))]
+pub(crate) const UV_ARCHIVE: Archive<'static> = Archive {
+    name: "uv-x86_64-unknown-linux-gnu.tar.gz",
+    sha256: "4ae93e0f148a18434cc094072547cec88912fc4a72b984183c7d0d0e9586cb5e",
+    size: 19_422_570,
 };
 
 const UV_EXE: &str = if cfg!(windows) { "uv.exe" } else { "uv" };
@@ -121,13 +128,62 @@ pub(crate) async fn ensure_uv(
         .map_err(|e| dl_err(format!("create {}: {e}", staging.display())))?;
     let zip = staging.join(archive.name);
     download_verified(&format!("{base}/{}", archive.name), archive, &zip, on_bytes).await?;
-    extract_zip(&zip, &dir.join("uv")).await?;
+    extract(&zip, &dir.join("uv")).await?;
     let _ = tokio::fs::remove_dir_all(&staging).await;
     Ok(exe)
 }
 
+/// Unpack a release archive into `target`: a `.zip`, or a `.tar.gz` whose
+/// single wrapping folder (if it has one) is dropped.
+pub(crate) async fn extract(archive: &Path, target: &Path) -> Result<()> {
+    if archive.extension().is_some_and(|e| e == "zip") {
+        return extract_zip(archive, target).await;
+    }
+    let (archive, target) = (archive.to_path_buf(), target.to_path_buf());
+    tokio::task::spawn_blocking(move || untar_blocking(&archive, &target))
+        .await
+        .map_err(|e| dl_err(format!("extract worker panicked: {e}")))?
+}
+
+/// Unpacks next to its destination first, then moves the content over: the
+/// `tar` crate refuses paths and links that leave the folder it unpacks into,
+/// and keeps the executable bits and library links Linux builds rely on.
+fn untar_blocking(archive: &Path, target: &Path) -> Result<()> {
+    let at =
+        |what: &str, p: &Path, e: std::io::Error| dl_err(format!("{what} {}: {e}", p.display()));
+    let staging = target.join(".unpack");
+    let _ = std::fs::remove_dir_all(&staging);
+    std::fs::create_dir_all(&staging).map_err(|e| at("create", &staging, e))?;
+
+    let file = std::fs::File::open(archive).map_err(|e| at("open", archive, e))?;
+    tar::Archive::new(flate2::read::GzDecoder::new(file))
+        .unpack(&staging)
+        .map_err(|e| at("unpack", archive, e))?;
+
+    let entries = |dir: &Path| -> Result<Vec<PathBuf>> {
+        std::fs::read_dir(dir)
+            .and_then(|r| r.map(|e| e.map(|e| e.path())).collect())
+            .map_err(|e| at("read", dir, e))
+    };
+    let mut content = entries(&staging)?;
+    if let [only] = content.as_slice() {
+        // Not `is_dir`, which would follow a link out of the archive.
+        if only.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            content = entries(only)?;
+        }
+    }
+    for from in content {
+        let Some(name) = from.file_name() else {
+            continue;
+        };
+        let to = target.join(name);
+        std::fs::rename(&from, &to).map_err(|e| at("move to", &to, e))?;
+    }
+    std::fs::remove_dir_all(&staging).map_err(|e| at("remove", &staging, e))
+}
+
 /// Unpack `zip_path` into `target`, rejecting entries with unsafe paths.
-pub(crate) async fn extract_zip(zip_path: &Path, target: &Path) -> Result<()> {
+async fn extract_zip(zip_path: &Path, target: &Path) -> Result<()> {
     unzip(zip_path, target, 0).await
 }
 
@@ -275,6 +331,19 @@ impl CmdRunner for SystemRunner {
 pub(crate) mod test_support {
     use std::io::Write as _;
 
+    /// A `.tar.gz` of `(name, contents, mode)` entries.
+    pub(crate) fn make_tar_gz(entries: &[(&str, &[u8], u32)]) -> Vec<u8> {
+        let gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        let mut tar = tar::Builder::new(gz);
+        for (name, data, mode) in entries {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(data.len() as u64);
+            header.set_mode(*mode);
+            tar.append_data(&mut header, name, *data).unwrap();
+        }
+        tar.into_inner().unwrap().finish().unwrap()
+    }
+
     /// A minimal stored (uncompressed) zip of `(name, contents)` entries.
     pub(crate) fn make_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
         let mut buf = Vec::new();
@@ -300,7 +369,7 @@ mod tests {
     use axum::routing::get;
     use axum::Router;
 
-    use super::test_support::make_zip;
+    use super::test_support::{make_tar_gz, make_zip};
     use super::*;
 
     #[test]
@@ -318,6 +387,45 @@ mod tests {
 
         assert_eq!(std::fs::read(tmp.path().join("bin/x.exe")).unwrap(), b"MZ");
         assert!(tmp.path().join("y.dll").is_file());
+    }
+
+    #[tokio::test]
+    async fn a_tar_gz_loses_its_wrapping_folder_and_keeps_its_modes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("a.tar.gz");
+        let entries: [(&str, &[u8], u32); 2] = [
+            ("rel-1/server", b"ELF", 0o755),
+            ("rel-1/lib/x.so", b"so", 0o644),
+        ];
+        std::fs::write(&file, make_tar_gz(&entries)).unwrap();
+        let target = tmp.path().join("out");
+
+        extract(&file, &target).await.unwrap();
+
+        assert_eq!(std::fs::read(target.join("server")).unwrap(), b"ELF");
+        assert!(target.join("lib/x.so").is_file());
+        assert!(!target.join("rel-1").exists() && !target.join(".unpack").exists());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = |p: &str| target.join(p).metadata().unwrap().permissions().mode();
+            assert_ne!(mode("server") & 0o100, 0);
+            assert_eq!(mode("lib/x.so") & 0o100, 0);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_flat_tar_gz_unpacks_as_it_is() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("a.tar.gz");
+        std::fs::write(
+            &file,
+            make_tar_gz(&[("coli", b"#!", 0o755), ("b.py", b"b", 0o644)]),
+        )
+        .unwrap();
+        extract(&file, &tmp.path().join("out")).await.unwrap();
+        assert!(tmp.path().join("out/coli").is_file());
+        assert!(tmp.path().join("out/b.py").is_file());
     }
 
     #[tokio::test]

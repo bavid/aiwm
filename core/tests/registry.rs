@@ -88,6 +88,30 @@ async fn search_parses_the_expanded_hub_fields() {
     );
     assert_eq!(m.format, RemoteFormat::Gguf);
     assert_eq!(m.gated, Gated::No);
+    // The Hub answers only what `expand[]` names, so each of these has to be
+    // asked for. Without them every repo read as `format: other`, no likes.
+    assert_eq!(m.likes, 436);
+    assert_eq!(m.pipeline_tag.as_deref(), Some("text-generation"));
+    assert_eq!(m.library_name.as_deref(), Some("transformers"));
+    assert!(m.tags.iter().any(|t| t == "gguf"), "{:?}", m.tags);
+}
+
+#[tokio::test]
+async fn search_can_be_limited_to_one_task_and_one_tag() {
+    let hub = start_fake_hub();
+    let src = source(&hub.base);
+    let query = |task: &str, tag: &str| SearchQuery {
+        pipeline_tag: Some(task.into()),
+        tag: Some(tag.into()),
+        limit: 10,
+        ..SearchQuery::default()
+    };
+
+    let hits = src.search(&query("text-generation", "safetensors")).await;
+    let ids: Vec<String> = hits.unwrap().into_iter().map(|m| m.id).collect();
+    assert_eq!(ids, ["Qwen/Qwen2.5-Coder-7B-Instruct"]);
+    let none = src.search(&query("text-to-image", "safetensors")).await;
+    assert!(none.unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -119,6 +143,8 @@ async fn details_lists_files_with_the_sha256_from_lfs_oid() {
         .unwrap();
 
     assert_eq!(d.model.param_count, Some(7_615_616_512));
+    assert_eq!(d.model.format, RemoteFormat::Gguf);
+    assert_eq!(d.revision, "abc123", "pinned to the commit, not `main`");
     let gguf = d
         .files
         .iter()

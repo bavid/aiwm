@@ -166,10 +166,10 @@ export function SceneEditor({
       </fieldset>
 
       <div className="inline-form__actions">
-        <button type="button" onClick={save} disabled={saving}>
+        <button type="button" className="btn btn--primary" onClick={save} disabled={saving}>
           {initial ? "Save scene" : "Add scene"}
         </button>
-        <button type="button" onClick={onCancel}>
+        <button type="button" className="btn" onClick={onCancel}>
           Cancel
         </button>
       </div>

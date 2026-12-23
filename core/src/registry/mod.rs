@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 pub use civitai::CivitaiSource;
 pub use huggingface::HuggingFaceSource;
 
-use crate::{CoreError, Result};
+use crate::{CoreError, Edition, Result};
 
 /// Whether a repo's files are behind an access gate on the Hub. Discovery still
 /// works; only the *download* needs an accepted licence + token (handled in the
@@ -267,6 +267,10 @@ pub struct SearchQuery {
     pub base_model: Option<String>,
     /// Restrict to repos carrying the `gguf` tag. Hugging Face only.
     pub gguf_only: bool,
+    /// Restrict to one Hub task (`"text-to-image"`, …). Hugging Face only.
+    pub pipeline_tag: Option<String>,
+    /// Restrict to repos carrying this tag (`"lora"`, …). Hugging Face only.
+    pub tag: Option<String>,
     pub sort: SearchSort,
     /// 1..=100; clamped (each source clamps to its own real ceiling).
     pub limit: u32,
@@ -323,6 +327,22 @@ pub enum Freshness {
     Offline { age_secs: u64 },
 }
 
+impl Freshness {
+    /// The more degraded of two answers.
+    pub fn stalest(self, other: Self) -> Self {
+        let rank = |f: &Self| match f {
+            Freshness::Live => 0,
+            Freshness::Stale { .. } => 1,
+            Freshness::Offline { .. } => 2,
+        };
+        if rank(&other) > rank(&self) {
+            other
+        } else {
+            self
+        }
+    }
+}
+
 /// A source answer plus where it came from.
 #[derive(Debug, Clone, Serialize)]
 pub struct Fetched<T> {
@@ -353,12 +373,20 @@ pub struct RegistryStatus {
     pub base_url: String,
 }
 
+/// Samples a safe model's gallery still carries (Civitai: level 1 is safe).
+fn drop_adult_samples(m: &mut RemoteModel) {
+    m.previews.retain(|p| p.nsfw_level <= 1);
+    // The thumbnail is simply the first sample.
+    m.preview_image_url = m.previews.first().map(|p| p.url.clone());
+}
+
 /// A [`ModelSource`] plus the disposable TTL cache and the offline switch.
 #[derive(Debug)]
 pub struct Registry {
     source: Box<dyn ModelSource>,
     cache: cache::Cache,
     offline: Arc<AtomicBool>,
+    edition: Edition,
 }
 
 impl Registry {
@@ -368,7 +396,14 @@ impl Registry {
             source,
             cache: cache::Cache::new(cache_dir),
             offline,
+            edition: Edition::BUILT,
         }
+    }
+
+    /// Another edition than the built one, for tests.
+    #[cfg(test)]
+    pub(crate) fn for_edition(self, edition: Edition) -> Self {
+        Self { edition, ..self }
     }
 
     fn is_offline(&self) -> bool {
@@ -376,13 +411,33 @@ impl Registry {
     }
 
     pub async fn search(&self, query: &SearchQuery) -> Result<Fetched<Vec<RemoteModel>>> {
+        let query = &SearchQuery {
+            nsfw: query.nsfw && self.edition.allows_adult(),
+            ..query.clone()
+        };
         let key = cache::key(&["search", &search_cache_key(query)]);
-        self.resolve(&key, self.source.search(query)).await
+        let mut found = self.resolve(&key, self.source.search(query)).await?;
+        // After the cache: another edition may have filled it.
+        found.data.retain(|m| self.edition.allows(m));
+        if !self.edition.allows_adult() {
+            found.data.iter_mut().for_each(drop_adult_samples);
+        }
+        Ok(found)
     }
 
     pub async fn details(&self, id: &str) -> Result<Fetched<RemoteModelDetails>> {
         let key = cache::key(&["details", id]);
-        self.resolve(&key, self.source.details(id)).await
+        let mut found = self.resolve(&key, self.source.details(id)).await?;
+        if !self.edition.allows(&found.data.model) {
+            return Err(CoreError::Config(
+                "this model is marked as adult or uncensored; the Business edition does not load it"
+                    .into(),
+            ));
+        }
+        if !self.edition.allows_adult() {
+            drop_adult_samples(&mut found.data.model);
+        }
+        Ok(found)
     }
 
     /// [`ModelSource::checkpoints_for_base`] through the cache and the
@@ -393,17 +448,29 @@ impl Registry {
         nsfw: bool,
         limit: usize,
     ) -> Result<Fetched<Vec<CheckpointCandidate>>> {
+        let nsfw = nsfw && self.edition.allows_adult();
         let key = cache::key(&[
             "checkpoints",
             base_label,
             &nsfw.to_string(),
             &limit.to_string(),
         ]);
-        self.resolve(
-            &key,
-            self.source.checkpoints_for_base(base_label, nsfw, limit),
-        )
-        .await
+        let mut found = self
+            .resolve(
+                &key,
+                self.source.checkpoints_for_base(base_label, nsfw, limit),
+            )
+            .await?;
+        if !self.edition.allows_adult() {
+            found
+                .data
+                .retain(|c| !c.nsfw && self.edition.allows_name(&c.name));
+            // Nothing says how its picture is rated.
+            for c in &mut found.data {
+                c.preview_image_url = None;
+            }
+        }
+        Ok(found)
     }
 
     /// The Diagnostics health line — the source's status plus the local cache
@@ -459,7 +526,7 @@ impl Registry {
 /// A stable string for a query, so two equal queries hit the same cache entry.
 fn search_cache_key(q: &SearchQuery) -> String {
     format!(
-        "{}|{}|{}|{:?}|{}|{}|{}",
+        "{}|{}|{}|{:?}|{}|{}|{}|{}|{}",
         q.text.as_deref().unwrap_or(""),
         q.base_model.as_deref().unwrap_or(""),
         q.gguf_only,
@@ -467,6 +534,8 @@ fn search_cache_key(q: &SearchQuery) -> String {
         q.limit.clamp(1, 100),
         q.nsfw,
         q.media_types.join(","),
+        q.pipeline_tag.as_deref().unwrap_or(""),
+        q.tag.as_deref().unwrap_or(""),
     )
 }
 
@@ -550,6 +619,57 @@ mod tests {
         (r, dir)
     }
 
+    /// One harmless model with a spicier sample, and five marked in some way.
+    fn mixed() -> Vec<RemoteModel> {
+        let sample = |nsfw_level| RemotePreview {
+            url: format!("https://x.test/{nsfw_level}.jpg"),
+            is_video: false,
+            nsfw_level,
+        };
+        let marked = |id: &str, change: fn(&mut RemoteModel)| {
+            let mut m = model(id);
+            change(&mut m);
+            m
+        };
+        vec![
+            RemoteModel {
+                previews: vec![sample(4), sample(1)],
+                preview_image_url: Some("https://x.test/4.jpg".into()),
+                ..model("safe")
+            },
+            marked("flag", |m| m.nsfw = true),
+            marked("tag", |m| m.tags = vec!["not-for-all-audiences".into()]),
+            marked("name", |m| m.name = Some("NSFW Mix".into())),
+            model("x/hentai-xl"),
+            model("x/Llama-uncensored"),
+        ]
+    }
+
+    #[tokio::test]
+    async fn the_business_edition_drops_adult_models_even_from_a_shared_cache() {
+        let wish = SearchQuery {
+            nsfw: true,
+            ..SearchQuery::default()
+        };
+        let (r, _d) = registry(vec![Ok(mixed()), Ok(mixed())], false);
+        let r = r.for_edition(Edition::Nsfw);
+        assert_eq!(r.search(&wish).await.unwrap().data.len(), 6);
+        // Fills the entry the Business edition reads below.
+        r.search(&SearchQuery::default()).await.unwrap();
+
+        let r = r.for_edition(Edition::Business);
+        r.offline.store(true, Ordering::Relaxed);
+        let found = r.search(&wish).await.unwrap().data;
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].id, "safe");
+        assert_eq!(found[0].previews.len(), 1, "the spicier sample is gone");
+        assert_eq!(
+            found[0].preview_image_url.as_deref(),
+            Some("https://x.test/1.jpg"),
+            "also as the thumbnail"
+        );
+    }
+
     #[tokio::test]
     async fn a_live_answer_is_returned_and_cached() {
         let (r, _d) = registry(vec![Ok(vec![model("a")])], false);
@@ -597,6 +717,15 @@ mod tests {
             ..SearchQuery::default()
         });
         assert_ne!(a, b);
+        let task = search_cache_key(&SearchQuery {
+            pipeline_tag: Some("text-to-image".into()),
+            ..SearchQuery::default()
+        });
+        let tag = search_cache_key(&SearchQuery {
+            tag: Some("text-to-image".into()),
+            ..SearchQuery::default()
+        });
+        assert!(a != task && a != tag && task != tag);
         assert_eq!(a, search_cache_key(&SearchQuery::default()));
     }
 }

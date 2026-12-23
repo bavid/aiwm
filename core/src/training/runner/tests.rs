@@ -685,11 +685,7 @@ async fn a_failed_adoption_kills_the_process_it_just_spawned() {
         fx.root.join("training"),
         fx.root.join("store"),
     )
-    .with_trainer_command(
-        PathBuf::from("ping"),
-        vec!["-n".into(), "2".into(), "127.0.0.1".into()],
-        "PING.EXE",
-    );
+    .with_trainer_command(PathBuf::from(IDLE_PROGRAM), idle_args(2), IDLE_IMAGE);
     let run = fx
         .db
         .training_runs()
@@ -895,18 +891,31 @@ pub(super) fn recording_runner(fx: &Fx) -> Runner {
     .with_free_space_probe(record_probe)
 }
 
-/// A live process that is not a trainer: `ping` runs as `PING.EXE`, so a
-/// PID file naming it reads as a live run. Killed on drop.
+/// A program every system has that just takes its time, and the name the
+/// process list shows for it.
+const IDLE_PROGRAM: &str = if cfg!(windows) { "ping" } else { "sleep" };
+const IDLE_IMAGE: &str = if cfg!(windows) { "PING.EXE" } else { "sleep" };
+
+fn idle_args(seconds: u32) -> Vec<String> {
+    if cfg!(windows) {
+        vec!["-n".into(), seconds.to_string(), "127.0.0.1".into()]
+    } else {
+        vec![seconds.to_string()]
+    }
+}
+
+/// A live process that is not a trainer: a PID file naming [`IDLE_IMAGE`]
+/// reads as a live run. Killed on drop.
 struct LiveProcess(std::process::Child);
 
 impl LiveProcess {
     fn spawn() -> Self {
-        let child = std::process::Command::new("ping")
-            .args(["-n", "120", "127.0.0.1"])
+        let child = std::process::Command::new(IDLE_PROGRAM)
+            .args(idle_args(120))
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
-            .expect("spawn ping");
+            .expect("spawn the idle program");
         Self(child)
     }
 
@@ -1112,7 +1121,7 @@ async fn poll_leaves_a_live_run_in_its_stored_folder_alone() {
         &fx,
         &stored,
         "",
-        Some((live.pid(), "PING.EXE")),
+        Some((live.pid(), IDLE_IMAGE)),
         RunState::Running,
         None,
     )
@@ -1136,7 +1145,7 @@ async fn recover_reattaches_to_a_live_run_in_its_stored_folder() {
         &fx,
         &stored,
         "",
-        Some((live.pid(), "PING.EXE")),
+        Some((live.pid(), IDLE_IMAGE)),
         RunState::Running,
         None,
     )
@@ -1157,7 +1166,7 @@ async fn pause_stops_the_process_named_in_the_stored_folder() {
         &fx,
         &stored,
         "",
-        Some((live.pid(), "PING.EXE")),
+        Some((live.pid(), IDLE_IMAGE)),
         RunState::Running,
         None,
     )

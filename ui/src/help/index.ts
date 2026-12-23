@@ -5,6 +5,7 @@ import { DASHBOARD_TOPICS } from "./dashboard.ts";
 import { DATASET_CURATION_TOPICS } from "./dataset-curation.ts";
 import { DATASET_TOPICS } from "./dataset.ts";
 import { DIAGNOSTICS_TOPICS } from "./diagnostics.ts";
+import { DOCUMENTS_TOPICS } from "./documents.ts";
 import { GETTING_STARTED_TOPICS } from "./getting-started.ts";
 import { IMAGE_TOPICS } from "./image.ts";
 import { JOBS_TOPICS } from "./jobs.ts";
@@ -39,6 +40,7 @@ export const HELP_AREAS: readonly HelpAreaContent[] = [
   { id: "stories", label: HELP_AREA_LABEL.stories, topics: STORIES_TOPICS },
   { id: "dataset", label: HELP_AREA_LABEL.dataset, topics: [...DATASET_TOPICS, ...DATASET_CURATION_TOPICS] },
   { id: "training", label: HELP_AREA_LABEL.training, topics: TRAINING_TOPICS },
+  { id: "documents", label: HELP_AREA_LABEL.documents, topics: DOCUMENTS_TOPICS },
   { id: "jobs", label: HELP_AREA_LABEL.jobs, topics: JOBS_TOPICS },
   { id: "agents", label: HELP_AREA_LABEL.agents, topics: AGENTS_TOPICS },
   { id: "models", label: HELP_AREA_LABEL.models, topics: MODELS_TOPICS },
@@ -74,6 +76,10 @@ export function findSetting(
 export const topicDomId = (topic: HelpTopic) => `help-${topic.area}-${topic.id}`;
 export const settingDomId = (area: HelpArea, key: string) => `help-${area}-setting-${key}`;
 
+/** The settings this edition has: the Business edition leaves some out. */
+export const visibleSettings = (topic: HelpTopic, isAdultAllowed: boolean) =>
+  (topic.settings ?? []).filter((s) => isAdultAllowed || !s.isAdultOnly);
+
 /** One topic's share of a search result: whether the topic's own text
  *  matched, and which of its settings did. */
 export interface HelpSearchHit {
@@ -95,14 +101,18 @@ const topicText = (t: HelpTopic) =>
 /** Case-insensitive substring search over titles, summaries, body text and
  *  every setting field. Returns the topics that matched (themselves or via a
  *  setting), in Help-tab order; `count` is topics + settings matched. */
-export function searchHelp(query: string): { hits: HelpSearchHit[]; count: number } {
+export function searchHelp(
+  query: string,
+  isAdultAllowed: boolean,
+): { hits: HelpSearchHit[]; count: number } {
   const q = query.trim().toLowerCase();
   if (!q) return { hits: [], count: 0 };
   const hits: HelpSearchHit[] = [];
   let count = 0;
   for (const topic of HELP_TOPICS) {
     const topicMatched = topicText(topic).toLowerCase().includes(q);
-    const settings = (topic.settings ?? []).filter((s) => settingText(s).toLowerCase().includes(q));
+    const settings = visibleSettings(topic, isAdultAllowed).filter((s) =>
+      settingText(s).toLowerCase().includes(q));
     if (!topicMatched && settings.length === 0) continue;
     hits.push({ topic, topicMatched, settings });
     count += (topicMatched ? 1 : 0) + settings.length;

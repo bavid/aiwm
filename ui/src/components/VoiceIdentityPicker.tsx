@@ -1,8 +1,10 @@
 import { useId, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
+import { browseForFile } from "../lib/browse";
 import { useVoiceIdentities } from "../lib/hooks";
 import { createVoiceIdentity, deleteVoiceIdentity } from "../lib/ipc";
 import { HelpHint } from "./HelpHint";
+import { humanize } from "../lib/errors";
+import { useConfirm } from "../lib/use-confirm";
 import "./voice-identity-picker.css";
 
 interface VoiceIdentityPickerProps {
@@ -19,11 +21,9 @@ interface VoiceIdentityPickerProps {
  *  across many narration calls -- or falls back to `null` for the caller's
  *  own free-text, seed-only identity. Self-contained fetch/create/delete,
  *  self-contained the way the session sidebar is.
- *
- *  The file picker below is real only inside a Tauri window
- *  (`@tauri-apps/plugin-dialog`); in the browser dev preview it silently
- *  no-ops, same as Video's "Browse…" for a start frame. */
+ */
 export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentityPickerProps) {
+  const confirm = useConfirm();
   const { data: identities, refetch } = useVoiceIdentities();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -49,15 +49,8 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
   const cancelCreate = () => setCreating(false);
 
   const browseForAudio = async () => {
-    try {
-      const picked = await open({
-        multiple: false,
-        filters: [{ name: "Audio", extensions: ["wav", "mp3", "flac", "ogg", "m4a"] }],
-      });
-      if (typeof picked === "string") setAudioPath(picked);
-    } catch {
-      // Not running inside Tauri (e.g. the browser dev preview) — no-op.
-    }
+    const kind = { name: "Audio", extensions: ["wav", "mp3", "flac", "ogg", "m4a"] };
+    setError(await browseForFile(kind, setAudioPath));
   };
 
   const canSave = !!name.trim() && !!audioPath.trim() && !!transcript.trim() && !saving;
@@ -76,7 +69,7 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
       refetch();
       onChange(identity.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(humanize(err));
     } finally {
       setSaving(false);
     }
@@ -84,12 +77,14 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
 
   const removeCurrent = async () => {
     if (!current) return;
-    if (
-      !window.confirm(`Delete the saved voice "${current.name}"? Its reference clip is removed too.`)
-    ) {
-      return;
-    }
-    await deleteVoiceIdentity(current.id);
+    const isDeleted = await confirm({
+      title: `Delete the voice “${current.name}”?`,
+      body: "Its reference clip is removed too. This cannot be undone.",
+      confirmLabel: "Delete voice",
+      tone: "danger",
+      action: () => deleteVoiceIdentity(current.id),
+    });
+    if (!isDeleted) return;
     refetch();
     onChange(null);
   };
@@ -97,7 +92,7 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
   if (creating) {
     return (
       <div className="voice-identity-picker voice-identity-picker--editing">
-        <div className="voice-identity-picker__field">
+        <div className="field">
           <span>
             <label htmlFor={nameId}>Name</label>
           </span>
@@ -110,7 +105,7 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
             spellCheck={false}
           />
         </div>
-        <div className="voice-identity-picker__field">
+        <div className="field">
           <span>
             <label htmlFor={clipId}>Reference clip</label>
             <HelpHint area="voice" setting="reference-clip" describes={clipId} />
@@ -128,7 +123,7 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
             </button>
           </div>
         </div>
-        <div className="voice-identity-picker__field">
+        <div className="field">
           <span>
             <label htmlFor={transcriptId}>Transcript (exactly what that clip says)</label>
             <HelpHint area="voice" setting="transcript" describes={transcriptId} />
@@ -142,12 +137,12 @@ export function VoiceIdentityPicker({ value, onChange, selectId }: VoiceIdentity
             placeholder="Transcribe the reference clip's words, verbatim"
           />
         </div>
-        {error && <p className="voice-identity-picker__err">{error}</p>}
+        {error && <p className="error-text">{error}</p>}
         <div className="voice-identity-picker__actions">
-          <button type="button" className="voiceform__go" onClick={save} disabled={!canSave}>
+          <button type="button" className="btn btn--primary" onClick={save} disabled={!canSave}>
             {saving ? "Saving…" : "Save voice"}
           </button>
-          <button type="button" className="voice-identity-picker__cancel" onClick={cancelCreate}>
+          <button type="button" className="btn" onClick={cancelCreate}>
             Cancel
           </button>
         </div>

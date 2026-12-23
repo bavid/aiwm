@@ -8,6 +8,7 @@ import {
   type AssistantTurn,
   type NarrateEngine,
 } from "../lib/prompt-assistant";
+import { humanize } from "../lib/errors";
 import "./prompt-assistant.css";
 
 const DONE: JobState[] = ["completed", "failed", "cancelled"];
@@ -102,7 +103,7 @@ export function PromptAssistant({
       });
       setPendingId(job.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(humanize(err));
     }
   };
 
@@ -164,7 +165,7 @@ export function PromptAssistant({
               </div>
             )}
           </div>
-          {error && <p className="prompt-assistant__err">{error}</p>}
+          {error && <p className="error-text">{error}</p>}
 
           <form
             className="prompt-assistant__composer"
@@ -183,7 +184,7 @@ export function PromptAssistant({
               }
               spellCheck
             />
-            <button type="submit" disabled={!draft.trim() || !!pendingId}>
+            <button type="submit" className="btn btn--primary" disabled={!draft.trim() || !!pendingId}>
               {pendingId ? "…" : "Send"}
             </button>
           </form>

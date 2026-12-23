@@ -1,7 +1,13 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { HelpHint } from "../../components/HelpHint";
 import { Lightbox } from "../../components/Lightbox";
-import { useCivitaiSearch, useCivitaiStatus, useModels, useRegistrySearch } from "../../lib/hooks";
+import {
+  useAdultAllowed,
+  useCivitaiSearch,
+  useCivitaiStatus,
+  useModels,
+  useRegistrySearch,
+} from "../../lib/hooks";
 import {
   cancelJob,
   civitaiModel,
@@ -12,10 +18,10 @@ import {
   type Freshness,
   type JobState,
   type ModelType,
-  type RecommendCandidate,
   type RecommendKind,
   type RecommendReport,
   type RegistryDetails,
+  type RegistryHit,
   type RegistrySearchParams,
   type RemoteModel,
   type RemotePreview,
@@ -23,9 +29,12 @@ import {
 import { filterDisplayTags } from "../../lib/tags";
 import { FileList } from "./FileList";
 import { FitBadge } from "./FitBadge";
+import { SuggestionCard } from "./SuggestionCard";
 import { PackageDialog } from "./PackageDialog";
 import { cardBaseWarning, primaryBaseLabel } from "./package-plan";
 import { weightFiles } from "./registry-files";
+import { humanize } from "../../lib/errors";
+import { compactCount } from "../../lib/units";
 
 /** Which Discover source is active. Civitai has no "ask my local model"
  *  ranking integration (yet) — that toggle only ever applies to the Hugging
@@ -80,8 +89,6 @@ const RECOMMEND_KINDS: { value: RecommendKind; label: string }[] = [
 
 const JOB_DONE: JobState[] = ["completed", "failed", "cancelled"];
 
-const count = (n: number) =>
-  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${n}`;
 const params = (n: number | null) => (n == null ? "—" : n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : `${(n / 1e6).toFixed(0)}M`);
 
 function freshnessNote(f: Freshness, sourceLabel = "Hugging Face"): string | null {
@@ -90,24 +97,6 @@ function freshnessNote(f: Freshness, sourceLabel = "Hugging Face"): string | nul
   return f.kind === "offline"
     ? `Offline — showing a cached result from ~${mins} min ago.`
     : `${sourceLabel} was unreachable — showing a cached result from ~${mins} min ago.`;
-}
-
-/** The user's chosen kind is a far better signal than the file format alone
- *  (format only tells you gguf vs not) -- the user can still change the
- *  roles on the Library table afterwards. */
-function guessModelType(kind: RecommendKind, format: RecommendCandidate["format"]): ModelType {
-  switch (kind) {
-    case "chat":
-    case "coding":
-      return "chat";
-    case "video":
-      return "video";
-    case "lora":
-      return "lora";
-    case "image":
-    default:
-      return format === "gguf" ? "diffusion_model" : "checkpoint";
-  }
 }
 
 function rolesFor(kind: RecommendKind): string[] | undefined {
@@ -210,6 +199,11 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
     [trimmed, gguf, sort],
   );
   const { result, error, loading } = useRegistrySearch(searchParams, enabled);
+  const [onlyFitting, setOnlyFitting] = useState(true);
+  const fitId = `${ids}-fit`;
+  const hits = result?.data ?? [];
+  const shown = onlyFitting ? hits.filter((m) => m.fit.level !== "red") : hits;
+  const tooBig = hits.length - shown.length;
   const note = result ? freshnessNote(result.freshness) : null;
 
   const [recent, setRecent] = useState<string[]>(loadRecent);
@@ -241,6 +235,16 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
           <label htmlFor={ggufId}>GGUF only</label>
         </span>
         <HelpHint area="models" setting="gguf-only" describes={ggufId} />
+        <span className="chip">
+          <input
+            id={fitId}
+            type="checkbox"
+            checked={onlyFitting}
+            onChange={(e) => setOnlyFitting(e.target.checked)}
+          />
+          <label htmlFor={fitId}>Only what fits my card</label>
+        </span>
+        <HelpHint area="models" setting="only-fitting" describes={fitId} />
         <select
           id={sortId}
           aria-label="Sort"
@@ -269,17 +273,22 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
 
       {!enabled && <p className="muted">Type at least two characters to search.</p>}
       {enabled && loading && !result && <p className="muted">Searching…</p>}
-      {error && <p className="import__err">{error}</p>}
+      {error && <p className="error-text">{error}</p>}
       {note && <p className="discover__stale">{note}</p>}
       {result && result.data.length === 0 && !loading && (
         <p className="muted">No models match — try a broader term or turn off “GGUF only”.</p>
       )}
 
       <ul className="discover__results">
-        {result?.data.map((m) => (
+        {shown.map((m) => (
           <ResultCard key={m.id} model={m} />
         ))}
       </ul>
+      <p className="muted" role="status">
+        {tooBig === 0
+          ? ""
+          : `${tooBig} ${tooBig === 1 ? "model is" : "models are"} hidden because ${tooBig === 1 ? "it is" : "they are"} too big for your card.`}
+      </p>
     </>
   );
 }
@@ -288,6 +297,7 @@ function PlainSearch({ query, setQuery }: { query: string; setQuery: (q: string)
  *  completion, so no live-as-you-type), fit-filtered and spam-dropped,
  *  ranked and explained by whichever chat/coding model you pick. */
 function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) => void }) {
+  const isAdultAllowed = useAdultAllowed();
   const { data: models } = useModels();
   const reasonerModels = (models ?? []).filter(
     (m) => m.roles.includes("chat") || m.roles.includes("coding"),
@@ -300,6 +310,8 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
   const reasonerFieldId = `${ids}-reasoner`;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [report, setReport] = useState<RecommendReport | null>(null);
+  // The kind the report was made for; the select may have moved on since.
+  const [searchedKind, setSearchedKind] = useState<RecommendKind>(kind);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -355,9 +367,10 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
           ...(reasonerId !== "auto" ? { reasoner_model_id: reasonerId } : {}),
         },
       });
+      setSearchedKind(kind);
       setPendingId(job.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(humanize(err));
     }
   };
 
@@ -376,7 +389,11 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
           aria-label="What are you looking for"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="e.g. realistic uncensored nsfw, or best local coding model"
+          placeholder={
+            isAdultAllowed
+              ? "e.g. realistic uncensored nsfw, or best local coding model"
+              : "e.g. realistic product photos, or best local coding model"
+          }
           spellCheck
         />
         <select
@@ -406,7 +423,7 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
           ))}
         </select>
         <HelpHint area="models" setting="reasoner" describes={reasonerFieldId} />
-        <button type="submit" disabled={!query.trim() || !!pendingId}>
+        <button type="submit" className="btn btn--primary" disabled={!query.trim() || !!pendingId}>
           {pendingId ? "Searching…" : "Search"}
         </button>
         {pendingId && (
@@ -424,7 +441,7 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
         )}
       </form>
 
-      {error && <p className="import__err">{error}</p>}
+      {error && <p className="error-text">{error}</p>}
       {report && (
         <>
           <p className="muted">{report.note}</p>
@@ -435,12 +452,9 @@ function AiSearch({ query, setQuery }: { query: string; setQuery: (q: string) =>
                 : "Hugging Face was unreachable — showing the last cached results."}
             </p>
           )}
-          {report.candidates.length === 0 && (
-            <p className="muted">Nothing matched — try broader wording.</p>
-          )}
           <ul className="discover__results">
             {report.candidates.map((c) => (
-              <RecommendCard key={c.id} candidate={c} kind={kind} />
+              <SuggestionCard key={c.id} candidate={c} roles={rolesFor(searchedKind)} />
             ))}
           </ul>
         </>
@@ -494,6 +508,8 @@ function civitaiModelType(hint: string | null, format: RemoteModel["format"]): M
   }
 }
 
+const NSFW_STORAGE_KEY = "aiwm.discover.nsfw";
+
 /** The Civitai side of Discover: its own filters (a type toggle instead of
  *  "GGUF only", an explicit NSFW opt-in instead of nothing) against its own
  *  search endpoint. No "ask my local model" mode — that ranking job only
@@ -502,10 +518,18 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<string[]>(["Checkpoint", "LORA"]);
   const [sort, setSort] = useState<NonNullable<CivitaiSearchParams["sort"]>>("downloads");
-  // Off by default -- Civitai is an open, anonymous-upload platform where
-  // NSFW content is common and explicitly tagged, unlike Hugging Face. The
-  // user must tick this themselves to see it.
-  const [nsfw, setNsfw] = useState(false);
+  // Civitai is an open, anonymous-upload platform where NSFW content is common
+  // and explicitly tagged, unlike Hugging Face. Off until the user ticks it;
+  // the choice is remembered.
+  const isAdultAllowed = useAdultAllowed();
+  const [isNsfwTicked, setIsNsfwTicked] = useState(
+    () => localStorage.getItem(NSFW_STORAGE_KEY) === "1",
+  );
+  const nsfw = isAdultAllowed && isNsfwTicked;
+  const tickNsfw = (isTicked: boolean) => {
+    localStorage.setItem(NSFW_STORAGE_KEY, isTicked ? "1" : "0");
+    setIsNsfwTicked(isTicked);
+  };
   const nsfwId = useId();
 
   // Which front door this app is on (Settings → Network & API). The model
@@ -530,7 +554,7 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
     setLinkedError(null);
     civitaiModel(linkedId)
       .then((d) => alive && setLinked(d))
-      .catch((e) => alive && setLinkedError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => alive && setLinkedError(humanize(e)));
     return () => {
       alive = false;
     };
@@ -579,16 +603,20 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
             </option>
           ))}
         </select>
-        <span className="chip">
-          <input
-            id={nsfwId}
-            type="checkbox"
-            checked={nsfw}
-            onChange={(e) => setNsfw(e.target.checked)}
-          />
-          <label htmlFor={nsfwId}>Show NSFW</label>
-        </span>
-        <HelpHint area="models" setting="nsfw" describes={nsfwId} />
+        {isAdultAllowed && (
+          <>
+            <span className="chip">
+              <input
+                id={nsfwId}
+                type="checkbox"
+                checked={nsfw}
+                onChange={(e) => tickNsfw(e.target.checked)}
+              />
+              <label htmlFor={nsfwId}>Show NSFW</label>
+            </span>
+            <HelpHint area="models" setting="nsfw" describes={nsfwId} />
+          </>
+        )}
       </div>
 
       {linkedId ? (
@@ -597,21 +625,22 @@ function CivitaiSearch({ onViewDownloads }: { onViewDownloads: () => void }) {
             Showing model {linkedId} from the link you pasted — the type and sort above do not
             apply to it.
           </p>
-          {linkedError && <p className="import__err">{linkedError}</p>}
+          {linkedError && <p className="error-text">{linkedError}</p>}
           {!linked && !linkedError && <p className="muted">Loading that model…</p>}
         </>
       ) : (
         <>
           {loading && !result && <p className="muted">Searching…</p>}
-          {error && <p className="import__err">{error}</p>}
+          {error && <p className="error-text">{error}</p>}
           {note && <p className="discover__stale">{note}</p>}
           {types.length === 0 && (
             <p className="muted">Pick at least one type (Checkpoints / LoRAs) to search.</p>
           )}
           {result && result.data.length === 0 && !loading && types.length > 0 && (
             <p className="muted">
-              No models match — try a broader term, turn on “Show NSFW”, or paste the model’s
-              link from Civitai. Search matches names and shows the first 20 hits, so a model
+              No models match — try a broader term
+              {isAdultAllowed ? ", turn on “Show NSFW”," : ""} or paste the model’s link from
+              Civitai. Search matches names and shows the first 20 hits, so a model
               can sit just outside them.
             </p>
           )}
@@ -732,7 +761,7 @@ function CivitaiResultCard({
       try {
         setDetails(await civitaiModel(model.id));
       } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
+        setErr(humanize(e));
       } finally {
         setLoading(false);
       }
@@ -768,7 +797,7 @@ function CivitaiResultCard({
           {model.model_kind_hint && <span className="badge">{model.model_kind_hint}</span>}
         </div>
         <div className="discover__meta numeric">
-          ↓ {count(model.downloads)} · 👍 {count(model.likes)}
+          ↓ {compactCount(model.downloads)} · 👍 {compactCount(model.likes)}
           {model.base_model_family && ` · ${model.base_model_family}`}
         </div>
         {baseWarning && (
@@ -792,7 +821,7 @@ function CivitaiResultCard({
         {open && (
           <div className="discover__files">
             {loading && <p className="muted">Loading files…</p>}
-            {err && <p className="import__err">{err}</p>}
+            {err && <p className="error-text">{err}</p>}
             {details && (
               <FileList
                 files={details.files}
@@ -816,7 +845,7 @@ function CivitaiResultCard({
           Get
           <span className="visually-hidden"> {model.name ?? model.id} with what it needs</span>
         </button>
-        <button type="button" onClick={toggle}>
+        <button type="button" className="btn btn--sm" onClick={toggle}>
           {open ? "Hide files" : "Files"}
         </button>
       </div>
@@ -834,7 +863,7 @@ function CivitaiResultCard({
   );
 }
 
-function ResultCard({ model }: { model: RemoteModel }) {
+function ResultCard({ model }: { model: RegistryHit }) {
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState<RegistryDetails | null>(null);
   const [loading, setLoading] = useState(false);
@@ -849,7 +878,7 @@ function ResultCard({ model }: { model: RemoteModel }) {
       try {
         setDetails(await registryModel(model.id));
       } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
+        setErr(humanize(e));
       } finally {
         setLoading(false);
       }
@@ -865,9 +894,12 @@ function ResultCard({ model }: { model: RemoteModel }) {
           </a>
           {model.gated !== "no" && <span className="badge badge--warn">gated</span>}
           {model.format !== "other" && <span className="badge">{model.format}</span>}
+          {model.fit.level !== "unknown" && (
+            <FitBadge fit={model.fit} vramMb={model.vram_estimate_mb} subject={model.id} />
+          )}
         </div>
         <div className="discover__meta numeric">
-          {params(model.param_count)} params · ↓ {count(model.downloads)} · ♥ {count(model.likes)}
+          {params(model.param_count)} params · ↓ {compactCount(model.downloads)} · ♥ {compactCount(model.likes)}
           {model.license && ` · ${model.license}`}
           {model.ctx_max && ` · ${Math.round(model.ctx_max / 1024)}K ctx`}
         </div>
@@ -881,7 +913,7 @@ function ResultCard({ model }: { model: RemoteModel }) {
         {open && (
           <div className="discover__files">
             {loading && <p className="muted">Loading files…</p>}
-            {err && <p className="import__err">{err}</p>}
+            {err && <p className="error-text">{err}</p>}
             {details && (
               <FileList
                 files={weightFiles(details)}
@@ -901,7 +933,7 @@ function ResultCard({ model }: { model: RemoteModel }) {
       </div>
 
       <div className="known__actions">
-        <button type="button" onClick={toggle}>
+        <button type="button" className="btn btn--sm" onClick={toggle}>
           {open ? "Hide files" : "Files"}
         </button>
       </div>
@@ -909,82 +941,6 @@ function ResultCard({ model }: { model: RemoteModel }) {
   );
 }
 
-function RecommendCard({ candidate, kind }: { candidate: RecommendCandidate; kind: RecommendKind }) {
-  const [open, setOpen] = useState(false);
-  const [details, setDetails] = useState<RegistryDetails | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  const toggle = async () => {
-    const next = !open;
-    setOpen(next);
-    if (next && !details && !loading) {
-      setLoading(true);
-      setErr(null);
-      try {
-        setDetails(await registryModel(candidate.id));
-      } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
-      } finally {
-        setLoading(false);
-      }
-    }
-  };
-
-  const tags = filterDisplayTags(candidate.tags);
-
-  return (
-    <li className="discover__row">
-      <div className="discover__main">
-        <div className="discover__title">
-          <a href={`https://huggingface.co/${candidate.id}`} target="_blank" rel="noopener noreferrer">
-            {candidate.id}
-          </a>
-          {candidate.gated && <span className="badge badge--warn">gated</span>}
-          {candidate.llm_ranked && <span className="badge">picked by your local model</span>}
-          <FitBadge fit={candidate.fit} subject={candidate.id} />
-        </div>
-        <p className="recommend__why">{candidate.why}</p>
-        <div className="discover__meta numeric">
-          {params(candidate.param_count)} params · ↓ {count(candidate.downloads)} · ♥ {count(candidate.likes)}
-          {candidate.last_modified && ` · updated ${candidate.last_modified.slice(0, 7)}`}
-        </div>
-        {tags.length > 0 && (
-          <div className="discover__tags">
-            {tags.map((t) => (
-              <span key={t} className="chip">
-                {t}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {open && (
-          <div className="discover__files">
-            {loading && <p className="muted">Loading files…</p>}
-            {err && <p className="import__err">{err}</p>}
-            {details && (
-              <FileList
-                files={weightFiles(details)}
-                gated={candidate.gated}
-                modelType={guessModelType(kind, candidate.format)}
-                roles={rolesFor(kind)}
-                origin={{ source: "hf", model_id: candidate.id, version: details.revision }}
-                emptyNote="No weight files detected in this repo."
-              />
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="known__actions">
-        <button type="button" onClick={toggle}>
-          {open ? "Hide files" : "Files"}
-        </button>
-      </div>
-    </li>
-  );
-}
 
 /** Hugging Face's own tags for this repo (content descriptors like `nsfw`,
  *  `uncensored`, `roleplay` -- infra noise like `pytorch` or `license:...`

@@ -1,7 +1,7 @@
 //! Test fixture: a minimal Hugging Face Hub stand-in (Phase 6.1).
 //!
 //! Speaks just enough of the Hub's read API for the `HuggingFaceSource` tests:
-//! `GET /api/models` (honours `search`, `filter`, `limit`), `GET
+//! `GET /api/models` (honours `search`, `filter`, `pipeline_tag`, `limit`, `expand[]`), `GET
 //! /api/models/{owner}/{repo}` (with `expand[]` fields), and `GET
 //! /api/models/{owner}/{repo}/tree/{rev}?recursive=true`.
 //!
@@ -79,6 +79,29 @@ fn catalogue() -> Vec<Value> {
     ]
 }
 
+/// What the real Hub does with `expand[]`: the answer holds **only** the
+/// expanded fields plus `id` — `full=true` adds nothing back. (Measured
+/// 2026-12-23; an `expand[]` list without `tags` returns no tags.)
+fn expanded(model: Value, raw_query: &str) -> Value {
+    let wanted: Vec<String> = raw_query
+        .split('&')
+        .map(urldecode)
+        .filter_map(|kv| kv.strip_prefix("expand[]=").map(str::to_string))
+        .collect();
+    if wanted.is_empty() {
+        return model;
+    }
+    match model {
+        Value::Object(fields) => Value::Object(
+            fields
+                .into_iter()
+                .filter(|(k, _)| k == "id" || wanted.contains(k))
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
 async fn list_models(
     State(_): State<Fx>,
     Query(q): Query<std::collections::HashMap<String, String>>,
@@ -90,7 +113,7 @@ async fn list_models(
         .filter_map(|kv| kv.strip_prefix("filter="))
         .collect();
 
-    let mut out: Vec<Value> = catalogue()
+    let matching: Vec<Value> = catalogue()
         .into_iter()
         .filter(|m| {
             let id = m["id"].as_str().unwrap_or_default();
@@ -106,6 +129,11 @@ async fn list_models(
                 }
             }
             // Every `filter=` must be satisfied (`gguf` tag, or `base_model:<id>`).
+            if let Some(task) = q.get("pipeline_tag") {
+                if m["pipeline_tag"] != Value::String(task.clone()) {
+                    return false;
+                }
+            }
             filters.iter().all(|f| {
                 let f = urldecode(f);
                 if let Some(bm) = f.strip_prefix("base_model:") {
@@ -117,21 +145,29 @@ async fn list_models(
         })
         .collect();
 
-    if let Some(n) = q.get("limit").and_then(|l| l.parse::<usize>().ok()) {
-        out.truncate(n);
-    }
-    Json(Value::Array(out))
+    let limit = q
+        .get("limit")
+        .and_then(|l| l.parse::<usize>().ok())
+        .unwrap_or(matching.len());
+    Json(Value::Array(
+        matching
+            .into_iter()
+            .take(limit)
+            .map(|m| expanded(m, &raw))
+            .collect(),
+    ))
 }
 
 async fn model_detail(
     State(_): State<Fx>,
     Path((owner, repo)): Path<(String, String)>,
+    RawQuery(raw): RawQuery,
 ) -> Result<Json<Value>, axum::http::StatusCode> {
     let id = format!("{owner}/{repo}");
     catalogue()
         .into_iter()
         .find(|m| m["id"] == id)
-        .map(Json)
+        .map(|m| Json(expanded(m, raw.as_deref().unwrap_or_default())))
         .ok_or(axum::http::StatusCode::NOT_FOUND)
 }
 
@@ -140,7 +176,16 @@ async fn model_tree(
     Path((owner, repo, _rev)): Path<(String, String, String)>,
 ) -> Json<Value> {
     let id = format!("{owner}/{repo}");
-    if id.ends_with("-GGUF") {
+    // Different repos hold different bytes; the original's digest is fixed.
+    let own_oid = if id == "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF" {
+        "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c".to_string()
+    } else {
+        id.bytes()
+            .cycle()
+            .take(32)
+            .fold(String::new(), |s, b| s + &format!("{b:02x}"))
+    };
+    if id.contains("-GGUF") {
         Json(json!([
             { "type": "directory", "path": "sub" },
             { "type": "file", "path": "README.md", "size": 1200, "oid": "gitsha" },
@@ -150,7 +195,7 @@ async fn model_tree(
                 "size": 4_683_073_536_u64,
                 "oid": "gitsha2",
                 "lfs": {
-                    "oid": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+                    "oid": own_oid,
                     "size": 4_683_073_536_u64, "pointerSize": 135
                 },
                 "xetHash": "DO_NOT_USE_THIS_HASH_0000000000000000000000000000000000000000"
@@ -166,7 +211,7 @@ async fn model_tree(
         Json(json!([
             {
                 "type": "file", "path": "model.safetensors", "size": 15_231_233_920_u64,
-                "lfs": { "oid": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210", "size": 15_231_233_920_u64 }
+                "lfs": { "oid": own_oid, "size": 15_231_233_920_u64 }
             }
         ]))
     }

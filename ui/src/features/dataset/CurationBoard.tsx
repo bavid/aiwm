@@ -594,7 +594,7 @@ export function CurationBoard({
       )}
 
       {error && (
-        <p className="dataset__err" role="alert">
+        <p className="error-text" role="alert">
           {error}
         </p>
       )}

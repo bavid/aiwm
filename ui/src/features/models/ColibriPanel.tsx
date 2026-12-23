@@ -8,6 +8,7 @@ import {
   type ColibriModel,
 } from "../../lib/ipc";
 import { formatGB, formatGiB } from "../../lib/units";
+import { humanize } from "../../lib/errors";
 
 
 /** Colibri (github.com/JustVugg/colibri) — a CPU-only engine for MoE models
@@ -108,7 +109,7 @@ function ColibriRow({
       await registerColibriModel({ catalog_id: model.id, dir: dir.trim() });
       setMessage({ kind: "ok", text: "Registered — see it in the Model Library above." });
     } catch (err) {
-      setMessage({ kind: "err", text: err instanceof Error ? err.message : String(err) });
+      setMessage({ kind: "err", text: humanize(err) });
     } finally {
       setBusy(false);
     }
@@ -153,7 +154,7 @@ function ColibriRow({
               spellCheck={false}
               disabled={disabled}
             />
-            <button type="button" onClick={register} disabled={disabled || busy || !dir.trim()}>
+            <button type="button" className="btn btn--primary" onClick={register} disabled={disabled || busy || !dir.trim()}>
               {busy ? "Registering…" : "Register"}
             </button>
           </div>

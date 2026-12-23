@@ -110,6 +110,45 @@ pub fn verdict_from_total_mb(total_mb: u64, vram_budget_mb: u64, free_ram_mb: u6
     }
 }
 
+/// VRAM the desktop, the browser and the driver hold while a model runs.
+/// Measured idle on this project's card: 909 MB (see `RUNTIME_OVERHEAD_MB`).
+const DESKTOP_RESERVE_MB: u64 = 1024;
+
+/// What a model can really use of a `vram_budget_mb` card.
+pub fn usable_on_card_mb(vram_budget_mb: u64) -> u64 {
+    vram_budget_mb.saturating_sub(DESKTOP_RESERVE_MB)
+}
+
+/// Does it run **on the card**? Stricter than [`verdict_from_total_mb`]: a
+/// spill into system RAM is a "no", since that is what makes a suggestion
+/// feel broken (and image/video models cannot do it at all). `usable` is what
+/// the card has to give: [`usable_on_card_mb`], or the whole budget for an
+/// estimate that already carries its own headroom.
+pub fn verdict_on_card(total_mb: u64, usable: u64) -> FitVerdict {
+    if usable == 0 || total_mb == 0 {
+        return FitVerdict::Unknown;
+    }
+    if total_mb > usable {
+        return FitVerdict::Red {
+            reason: format!(
+                "needs ~{} while running — your card has ~{} to give",
+                gb(total_mb),
+                gb(usable),
+            ),
+        };
+    }
+    if total_mb.saturating_mul(100) > usable.saturating_mul(FIT_TIGHT_PCT) {
+        return FitVerdict::Yellow {
+            reason: format!(
+                "fits with ~{} of ~{} — nothing else can stay loaded next to it",
+                gb(total_mb),
+                gb(usable),
+            ),
+        };
+    }
+    FitVerdict::Green
+}
+
 /// Flat VRAM overhead for the CUDA context, cuBLAS workspace and compute graph.
 ///
 /// Calibrated (2026-09-16) against a real `llama-server` load on this
@@ -521,5 +560,22 @@ mod tests {
     fn verdict_from_total_mb_is_red_when_it_cannot_offload() {
         let v = verdict_from_total_mb(20_000, 16_000, 1_000);
         assert!(matches!(v, FitVerdict::Red { .. }), "{v:?}");
+    }
+
+    #[test]
+    fn on_card_never_counts_system_ram() {
+        let usable = usable_on_card_mb(16_376);
+        assert_eq!(verdict_on_card(8_000, usable), FitVerdict::Green);
+        assert!(matches!(
+            verdict_on_card(15_000, usable),
+            FitVerdict::Yellow { .. }
+        ));
+        // Below the card's size, but the desktop needs its share.
+        assert!(matches!(
+            verdict_on_card(15_800, usable),
+            FitVerdict::Red { .. }
+        ));
+        assert_eq!(verdict_on_card(8_000, 0), FitVerdict::Unknown);
+        assert_eq!(verdict_on_card(0, usable), FitVerdict::Unknown);
     }
 }

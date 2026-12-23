@@ -74,11 +74,6 @@
   border-color: color-mix(in oklab, var(--load-crit) 45%, var(--border));
 }
 
-.compare__err {
-  color: var(--load-crit);
-  font-size: var(--text-sm);
-}
-
 .compare__stats {
   font-size: var(--text-xs);
   color: var(--muted);

@@ -21,6 +21,7 @@ export type HelpArea =
   | "stories"
   | "dataset"
   | "training"
+  | "documents"
   | "jobs"
   | "agents"
   | "models"
@@ -31,7 +32,7 @@ export type HelpArea =
 
 export const HELP_AREA_LABEL: Record<HelpArea, string> = {
   "getting-started": "Getting started",
-  dashboard: "Dashboard",
+  dashboard: "Home",
   chat: "Chat",
   image: "Image",
   video: "Video",
@@ -40,6 +41,7 @@ export const HELP_AREA_LABEL: Record<HelpArea, string> = {
   stories: "Stories",
   dataset: "Dataset",
   training: "Training",
+  documents: "Documents",
   jobs: "Jobs",
   agents: "Agents",
   models: "Models & Discover",
@@ -70,6 +72,8 @@ export interface HelpSetting {
   benefit: string;
   pitfalls?: string;
   measured?: string;
+  /** Only there in the NSFW edition. */
+  isAdultOnly?: boolean;
 }
 
 export interface HelpTopic {

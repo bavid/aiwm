@@ -6,7 +6,6 @@
 //!
 //! Real `JobEngine` + real adapters against the two fake servers. Windows only.
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

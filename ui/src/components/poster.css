@@ -1,0 +1,54 @@
+.poster {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 260px;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 26px 30px;
+  border-radius: var(--radius);
+  background: var(--mode);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.poster svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 55%;
+  height: 78%;
+}
+
+.poster__title {
+  position: relative;
+  max-width: 9ch;
+  margin: 0;
+  font-size: clamp(2.75rem, 6vw, 6rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 0.95;
+}
+
+.poster__text {
+  position: relative;
+  max-width: 30ch;
+  margin-top: auto;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.poster__text p {
+  margin: 0;
+}
+
+.poster__text p + p {
+  margin-top: var(--space-2);
+}
+
+.poster__text code {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+}

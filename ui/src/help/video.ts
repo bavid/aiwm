@@ -86,7 +86,7 @@ const SETTINGS: readonly HelpSetting[] = [
   {
     key: "sessions",
     label: "Sessions",
-    what: "The list on the left: New session, rename, archive, delete, and \"Ungrouped clips\" for clips that belong to no session. The same list the Chat and Image tabs have.",
+    what: "The list behind Sessions in the tool rail: New session, rename, archive, delete, and \"Ungrouped clips\" for clips that belong to no session. The same list the Chat and Image tabs have.",
     why: "A project's clips stay together in their own gallery instead of one endless stream.",
     effect: "New clips are tagged with the picked session; the Gallery below shows only this session's clips (24 per page). A new session opens its name field right away. Archive hides a session under \"Show archived\"; Delete removes the session but keeps its clips, just ungrouped.",
     benefit: "Galleries that match your projects, and the same session list on every tab.",
@@ -103,7 +103,7 @@ export const VIDEO_TOPICS: readonly HelpTopic[] = [
     body: [
       {
         kind: "p",
-        text: "A video job builds the family's ComfyUI graph (text-to-video, or image-to-video from the start frame), applies any LoRAs, renders the frames and writes an MP4 to the generated-media folder. Progress per step streams to the Result card; the engine's own log line (\"rendering …\") is shown while no step count is available.",
+        text: "A video job builds the family's ComfyUI graph (text-to-video, or image-to-video from the start frame), applies any LoRAs, renders the frames and writes an MP4 to the generated-media folder. Progress per step streams to the stage; the engine's own log line (\"rendering …\") is shown while no step count is available.",
       },
     ],
   },
@@ -120,7 +120,7 @@ export const VIDEO_TOPICS: readonly HelpTopic[] = [
           "Optional: pick a finished image or a file as the start frame.",
           "Write the prompt (the assistant can draft one) and a negative prompt.",
           "Keep Landscape 832×480, 81 frames, 24 fps, 30 steps for a first clip; read the estimate line.",
-          "Generate. Expect minutes. The Queue shows it; the Result card shows progress and, when done, the player.",
+          "Generate. Expect minutes. The Queue shows it; the stage shows progress and, when done, the player.",
           "Upscale (RTX Video Super Resolution, 2×) or Download; reuse the seed to vary the prompt.",
         ],
       },

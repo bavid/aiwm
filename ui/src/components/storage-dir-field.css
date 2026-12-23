@@ -30,8 +30,6 @@
 
 .storedir__label {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 
@@ -74,33 +72,9 @@
   color: color-mix(in oklab, var(--muted) 75%, transparent);
 }
 
-.storedir__row input:focus-visible,
-.storedir__btn:focus-visible {
+.storedir__row input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-.storedir__btn {
-  flex: none;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition:
-    color var(--dur) var(--ease),
-    border-color var(--dur) var(--ease);
-}
-
-.storedir__btn:hover {
-  color: var(--text);
-  border-color: var(--accent);
-}
-
-.storedir__btn:active {
-  transform: translateY(1px);
 }
 
 .storedir__free {

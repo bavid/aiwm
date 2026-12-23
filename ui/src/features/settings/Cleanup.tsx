@@ -26,11 +26,12 @@ import {
 import { CleanupGroupCard } from "./CleanupGroupCard";
 import { CleanupHistory } from "./CleanupHistory";
 import { CleanupPreviewDialog } from "./CleanupPreviewDialog";
+import { humanize } from "../../lib/errors";
 import "./cleanup.css";
 
 const HISTORY_LIMIT = 20;
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errorText = (e: unknown) => (humanize(e));
 
 /** What is happening right now, for the busy states and the live region. */
 type Phase = "idle" | "scanning" | "previewing" | "deleting";
@@ -167,7 +168,7 @@ export function Cleanup() {
         <div className="cleanup__toolbar">
           <button
             type="button"
-            className="set-cleanup__go"
+            className="btn"
             disabled={isBusy}
             aria-busy={phase === "scanning"}
             onClick={() => void scan()}
@@ -179,7 +180,7 @@ export function Cleanup() {
           </span>
         </div>
         {scanError && (
-          <p className="settings__err" role="alert">
+          <p className="error-text" role="alert">
             Scan failed: {scanError}
           </p>
         )}

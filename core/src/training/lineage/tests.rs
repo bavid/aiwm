@@ -84,7 +84,7 @@ async fn dataset(fx: &Fx, name: &str, captioner: Option<&str>) -> String {
         .db
         .jobs()
         .insert(NewJob {
-            params: serde_json::json!({ "root": "E:\\raw\\clips", "captioner": captioner }),
+            params: serde_json::json!({ "root": "E:/raw/clips", "captioner": captioner }),
             ..NewJob::new("dataset_prep")
         })
         .await
@@ -94,7 +94,7 @@ async fn dataset(fx: &Fx, name: &str, captioner: Option<&str>) -> String {
         .create(NewDataset {
             name: name.into(),
             mode: DatasetMode::Frames,
-            source_root: "E:\\raw\\clips".into(),
+            source_root: "E:/raw/clips".into(),
             prep_job_id: Some(job.id),
             work_dir: None,
         })
@@ -176,18 +176,18 @@ async fn summary_of(fx: &Fx, model_id: &str) -> LoraSummary {
 
 #[test]
 fn a_lora_is_a_file_under_the_store_loras_folder() {
-    let store = Path::new("E:\\AI\\models");
+    let store = Path::new("E:/AI/models");
     assert!(is_library_lora(
         store,
-        "E:\\AI\\models\\image\\loras\\style.safetensors"
+        "E:/AI/models/image/loras/style.safetensors"
     ));
     assert!(!is_library_lora(
         store,
-        "E:\\AI\\models\\image\\checkpoints\\base.safetensors"
+        "E:/AI/models/image/checkpoints/base.safetensors"
     ));
     assert!(!is_library_lora(
         store,
-        "D:\\elsewhere\\image\\loras\\style.safetensors"
+        "D:/elsewhere/image/loras/style.safetensors"
     ));
 }
 
@@ -232,7 +232,7 @@ async fn a_three_run_chain_is_walked_oldest_first() {
     assert_eq!(first.result_model_name.as_deref(), Some("Ghibli v1"));
     let ds = first.dataset.as_ref().expect("dataset");
     assert_eq!(ds.name, "Ghibli stills");
-    assert_eq!(ds.source_root, "E:\\raw\\clips");
+    assert_eq!(ds.source_root, "E:/raw/clips");
     assert_eq!(ds.captioner.as_deref(), Some("florence2"));
     assert_eq!(first.hyperparams.and_then(|h| h.rank), Some(16));
 

@@ -17,10 +17,14 @@ import {
   unloadModel,
   type RuntimeStatus,
   type ToolUpdateStatus,
+  type Edition,
   type ToolVersionCheck,
 } from "../../lib/ipc";
 import { getTheme } from "../../lib/theme";
+import { humanize } from "../../lib/errors";
 import "./diagnostics.css";
+
+const EDITION_LABEL: Record<Edition, string> = { business: "Business", nsfw: "NSFW" };
 
 export function Diagnostics() {
   const { data: runtimes, refetch: refetchRuntimes } = useRuntimes();
@@ -42,6 +46,7 @@ export function Diagnostics() {
   const copyEnvironment = () => {
     const lines = [
       `core         ${about?.core_version ?? "?"}`,
+      `edition      ${about?.edition ?? "?"}`,
       `data dir     ${about?.data_dir ?? "?"}`,
       `store        ${about?.store_path ?? "?"}`,
       `outputs      ${about?.outputs_dir ?? "?"}`,
@@ -69,6 +74,8 @@ export function Diagnostics() {
         <dl className="kv numeric">
           <dt>core</dt>
           <dd>{about?.core_version ?? "…"}</dd>
+          <dt>Edition</dt>
+          <dd>{about ? EDITION_LABEL[about.edition] : "…"}</dd>
           <dt>data dir</dt>
           <dd>{about?.data_dir ?? "…"}</dd>
           <dt>store</dt>
@@ -115,7 +122,7 @@ export function Diagnostics() {
         <RuntimeSetup
           detail={detailOf("llamacpp")}
           label="llama.cpp"
-          sizeHint="about 645 MB"
+          sizeHint="650 to 850 MB"
           install={installLlamacpp}
         />
         <RuntimeSetup
@@ -237,7 +244,7 @@ function ToolUpdatesCard() {
     try {
       setResults(await checkToolVersions());
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -309,7 +316,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
       await attachExternalEngine(port, modelId, Math.round(vram));
       setMsg(`Attached to ${modelId} on :${port}.`);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -323,7 +330,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
       await detachEngine(attachedModelId);
       setMsg("Detached.");
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg(humanize(e));
     } finally {
       setBusy(false);
     }
@@ -345,7 +352,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
       {isExternal && (
         <div className="rt-setup">
           <span className="muted">{llama?.detail}</span>
-          <button type="button" disabled={busy} onClick={detach}>
+          <button type="button" className="btn btn--sm" disabled={busy} onClick={detach}>
             Detach
           </button>
         </div>
@@ -361,7 +368,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
                   <td className="muted">{m}</td>
                   <td className="muted numeric">:{e.port}</td>
                   <td>
-                    <button type="button" disabled={busy} onClick={() => attach(e.port, m)}>
+                    <button type="button" className="btn btn--sm" disabled={busy} onClick={() => attach(e.port, m)}>
                       Attach
                     </button>
                   </td>
@@ -374,7 +381,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
         <p className="muted">Nothing found on the usual ports (Ollama :11434, LM Studio :1234).</p>
       )}
 
-      <div className="set-field">
+      <div className="field">
         <span>
           <label htmlFor={vramId}>
             VRAM estimate (MB) — used for the scheduler's budget math, since AIWM can't
@@ -408,6 +415,7 @@ function ExternalEngineCard({ llama }: { llama: RuntimeStatus | undefined }) {
           />
           <button
             type="button"
+            className="btn btn--sm"
             disabled={busy || !customPort.trim() || !customModel.trim()}
             onClick={() => attach(Number(customPort), customModel.trim())}
           >
@@ -443,7 +451,7 @@ function UnloadAllButton({
       try {
         await unloadModel(id);
       } catch (e) {
-        failures.push(e instanceof Error ? e.message : String(e));
+        failures.push(humanize(e));
       }
     }
     setBusy(false);
@@ -456,7 +464,7 @@ function UnloadAllButton({
       <button
         id={buttonId}
         type="button"
-        className="diag__unload-btn"
+        className="btn btn--sm btn--stop"
         onClick={click}
         disabled={busy || modelIds.length === 0}
       >
@@ -501,7 +509,7 @@ function RuntimeSetup({ detail, label, sizeHint, install }: RuntimeSetupProps) {
           : `Setup started — ${sizeHint}. This runs in the background.`,
       );
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : String(err));
+      setMessage(humanize(err));
     } finally {
       setBusy(false);
     }
@@ -509,7 +517,7 @@ function RuntimeSetup({ detail, label, sizeHint, install }: RuntimeSetupProps) {
 
   return (
     <div className="rt-setup">
-      <button id={buttonId} type="button" onClick={start} disabled={busy || installing}>
+      <button id={buttonId} type="button" className="btn btn--primary" onClick={start} disabled={busy || installing}>
         {installing ? "Setting up…" : busy ? "Starting…" : `Set up ${label}`}
       </button>
       <HelpHint area="diagnostics" setting="runtime-setup" describes={buttonId} />

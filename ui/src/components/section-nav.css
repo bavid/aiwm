@@ -1,32 +1,36 @@
+/* A page's sections as one row of large tabs above it. */
 .section-nav {
   flex: none;
-  width: 180px;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  position: sticky;
-  top: 0;
+  flex-wrap: wrap;
+  gap: 2px var(--space-5);
+  border-bottom: 2px solid var(--border-soft);
 }
 
 .section-nav__item {
-  padding: var(--space-2) var(--space-3);
+  margin-bottom: -2px;
+  padding: var(--space-2) 0;
   border: none;
-  border-radius: var(--radius-sm);
+  border-bottom: 4px solid transparent;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: var(--text-sm);
-  text-align: left;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: 0;
   cursor: pointer;
 }
 
 .section-nav__item:hover {
-  background: var(--surface-2);
   color: var(--text);
 }
 
+.section-nav__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .section-nav__item--active {
-  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  border-bottom-color: var(--mode);
   color: var(--text);
-  font-weight: 600;
 }

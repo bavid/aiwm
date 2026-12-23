@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { HelpHint } from "../../components/HelpHint";
 import { createStory, deleteStory, updateStory, type Story, type StoryBody } from "../../lib/ipc";
+import { useConfirm } from "../../lib/use-confirm";
 
 const BLANK: StoryBody = { name: "", setting: "", art_style: "", premise: "" };
 
@@ -21,6 +22,7 @@ export function StoryPicker({
 }) {
   const [mode, setMode] = useState<"idle" | "creating" | "editing">("idle");
   const [draft, setDraft] = useState<StoryBody>(BLANK);
+  const confirm = useConfirm();
   const selectId = useId();
 
   const current = (stories ?? []).find((s) => s.id === activeId) ?? null;
@@ -61,13 +63,14 @@ export function StoryPicker({
 
   const remove = async () => {
     if (!current) return;
-    if (
-      !window.confirm(
-        `Delete story "${current.name}"?\n\nEvery character, location, and scene in it goes too. This cannot be undone.`,
-      )
-    )
-      return;
-    await deleteStory(current.id);
+    const isDeleted = await confirm({
+      title: `Delete the story “${current.name}”?`,
+      body: "Every character, location and scene in it goes too. This cannot be undone.",
+      confirmLabel: "Delete story",
+      tone: "danger",
+      action: () => deleteStory(current.id),
+    });
+    if (!isDeleted) return;
     refetch();
     onChange(null);
   };

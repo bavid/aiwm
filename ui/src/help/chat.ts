@@ -115,7 +115,7 @@ export const CHAT_TOPICS: readonly HelpTopic[] = [
       {
         kind: "list",
         items: [
-          "GPU: llama.cpp keeps the picked model loaded between messages so the next answer starts at once. It is unloaded when another job needs the room (or from the Dashboard). The context window defaults to 8,192 tokens (Settings → Runtimes).",
+          "GPU: llama.cpp keeps the picked model loaded between messages so the next answer starts at once. It is unloaded when another job needs the room (or from Home). The context window defaults to 8,192 tokens (Settings → Runtimes).",
           "Colibri models run on the CPU with the weights streamed from disk; they need RAM, not VRAM, and are slower.",
           "Disk: turns, chats and personas are rows in the app database; /image and /video outputs go to the generated-media folder like any other render.",
           "Nothing is sent anywhere: the model runs on this machine.",

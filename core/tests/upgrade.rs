@@ -5,9 +5,7 @@
 //! `aiwm-fake-llama` returns prose, not JSON, so this exercises the
 //! objective-order fallback (the LLM-ranked path is covered by unit tests).
 //!
-//! Windows only (matches the other runtime integration tests).
 
-#![cfg(windows)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;
@@ -17,7 +15,8 @@ use std::sync::{Arc, Mutex};
 use aiwm_core::db::{Database, NewJob, NewModel};
 use aiwm_core::orchestrator::{JobEngine, JobOutcome, JobState};
 use aiwm_core::registry::{
-    Gated, ModelSource, Registry, RemoteFormat, RemoteModel, RemoteModelDetails, SearchQuery,
+    Gated, ModelSource, Registry, RemoteFile, RemoteFormat, RemoteModel, RemoteModelDetails,
+    SearchQuery,
 };
 use aiwm_core::runtime::{
     ComfyDirs, ComfyUiAdapter, LlamaCppAdapter, LlamaServerOptions, RuntimeRegistry,
@@ -76,8 +75,26 @@ impl ModelSource for StubSource {
             q.remove(0)
         })
     }
-    async fn details(&self, _id: &str) -> aiwm_core::Result<RemoteModelDetails> {
-        unreachable!()
+    /// One 4-bit file per repo; only the 70B is too big for the card.
+    async fn details(&self, id: &str) -> aiwm_core::Result<RemoteModelDetails> {
+        let gib = if id.contains("70B") { 40 } else { 8 };
+        Ok(RemoteModelDetails {
+            model: rm(id, 1_000, 7_000_000_000, "2026-01"),
+            revision: "main".into(),
+            files: vec![RemoteFile {
+                path: "model-Q4_K_M.gguf".into(),
+                // No two repos hold a file of exactly the same size: that would
+                // read as one file uploaded twice.
+                size: gib * 1024 * 1024 * 1024 + id.len() as u64,
+                sha256: None,
+                quant: Some("Q4_K_M".into()),
+                shard: None,
+                download_url: None,
+                pickle_scan_result: None,
+                virus_scan_result: None,
+            }],
+            versions: Vec::new(),
+        })
     }
 }
 

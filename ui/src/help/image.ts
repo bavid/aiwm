@@ -99,7 +99,7 @@ const FORM_SETTINGS: readonly HelpSetting[] = [
   {
     key: "sessions",
     label: "Sessions",
-    what: "The list on the left: New session, rename, archive, delete, and \"Ungrouped images\" for images that belong to no session. The same list the Chat and Video tabs have.",
+    what: "The list behind Sessions in the tool rail: New session, rename, archive, delete, and \"Ungrouped images\" for images that belong to no session. The same list the Chat and Video tabs have.",
     why: "A project's images stay together in their own gallery instead of one endless stream.",
     effect: "New renders are tagged with the picked session; the Gallery below shows only this session's images (24 per page). A new session opens its name field right away. Archive hides a session under \"Show archived\"; Delete removes the session but keeps its images, just ungrouped.",
     benefit: "Galleries that match your projects, and the same session list on every tab.",
@@ -191,7 +191,7 @@ export const IMAGE_TOPICS: readonly HelpTopic[] = [
     body: [
       {
         kind: "p",
-        text: "Every render is a job on the ComfyUI runtime. The form builds the request; the core turns it into a ComfyUI graph for the model's family (checkpoint, FLUX.1, FLUX.2 [klein] safetensors or GGUF, edit), applies the LoRA chain, optionally the Hi-res second pass, and streams per-step progress back to the Result card. Finished images land in the generated-media folder and in the session's gallery.",
+        text: "Every render is a job on the ComfyUI runtime. The form builds the request; the core turns it into a ComfyUI graph for the model's family (checkpoint, FLUX.1, FLUX.2 [klein] safetensors or GGUF, edit), applies the LoRA chain, optionally the Hi-res second pass, and streams per-step progress back to the stage. Finished images land in the generated-media folder and in the session's gallery.",
       },
     ],
   },
@@ -208,7 +208,7 @@ export const IMAGE_TOPICS: readonly HelpTopic[] = [
           "Write the prompt; the prompt assistant can draft one with a chat model, and the preset pickers append saved phrases.",
           "Pick a size (Square / Portrait / Landscape or exact pixels), steps and CFG for the model family — the hints under the fields say what is typical.",
           "Optional: tick a LoRA and set its strength; turn on Hi-res fix for a bigger final image.",
-          "Generate. The Result card shows the node being executed and a step meter; the Queue lists anything waiting.",
+          "Generate. The stage shows the node being executed and a step meter; the Queue lists anything waiting.",
           "Afterwards: Upscale (RTX Video Super Resolution, 2×), Use as base (edit it), Download, reuse the seed, or delete.",
         ],
       },

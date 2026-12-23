@@ -8,9 +8,12 @@ use crate::config::{CivitaiConfig, ComfyConfig, LlamaConfig, ModelsConfig, Reten
 use crate::db::{AgentSession, AgentSessionEvent, Job, JobEvent};
 use crate::registry::{Freshness, RemoteModel, SearchQuery, SearchSort};
 use crate::runtime::{Health, RuntimeKind};
+use crate::Edition;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AboutDto {
+    /// `business` or `nsfw`, fixed when the program was built.
+    pub edition: Edition,
     pub core_version: String,
     pub data_dir: String,
     pub store_path: String,
@@ -728,6 +731,16 @@ impl RegistrySearchDto {
             ..SearchQuery::default()
         }
     }
+}
+
+/// One `GET /registry/search` hit: the repo plus a first guess at the fit,
+/// from its parameter count. `Unknown` when the Hub reports none.
+#[derive(Debug, Clone, Serialize)]
+pub struct RegistryHitDto {
+    #[serde(flatten)]
+    pub model: RemoteModel,
+    pub vram_estimate_mb: Option<u64>,
+    pub fit: crate::compat::FitVerdict,
 }
 
 /// `GET /civitai/search` — the "Discover" panel's Civitai source. Distinct

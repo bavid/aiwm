@@ -85,12 +85,6 @@
   margin-top: var(--space-2);
 }
 
-.prompt-assistant__err {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--load-crit);
-}
-
 .prompt-assistant__composer {
   display: flex;
   gap: var(--space-2);
@@ -112,18 +106,3 @@
   outline: 2px solid var(--accent);
 }
 
-.prompt-assistant__composer button {
-  flex: none;
-  padding: var(--space-2) var(--space-4);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.prompt-assistant__composer button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}

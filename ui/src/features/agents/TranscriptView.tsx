@@ -134,19 +134,23 @@ function Approval({
         <div className="approval__actions">
           <button
             type="button"
-            className="approval__allow"
+            className="btn btn--primary"
             onClick={() => onAnswer(block.id, "allow_once")}
           >
             Allow once
           </button>
           {block.always && (
-            <button type="button" onClick={() => onAnswer(block.id, "allow_always")}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onAnswer(block.id, "allow_always")}
+            >
               Allow <code className="approval__pattern">{block.always}</code> all session
             </button>
           )}
           <button
             type="button"
-            className="approval__deny"
+            className="btn btn--stop"
             onClick={() => onAnswer(block.id, "deny")}
           >
             Deny

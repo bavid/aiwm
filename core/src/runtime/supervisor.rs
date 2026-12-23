@@ -10,7 +10,7 @@ use serde::Serialize;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-use super::{JobObject, SpawnSpec};
+use super::{lead_own_group, JobObject, SpawnSpec};
 use crate::{CoreError, Result};
 
 /// After this many unexpected exits the supervisor stops trying.
@@ -136,6 +136,7 @@ fn spawn(spec: &SpawnSpec, job: &JobObject) -> Result<tokio::process::Child> {
         cmd.env(k, v);
     }
 
+    lead_own_group(&mut cmd);
     let child = cmd.spawn().map_err(|e| CoreError::Runtime {
         runtime: "supervisor".into(),
         message: format!("spawn {}: {e}", spec.program.display()),
@@ -224,25 +225,25 @@ async fn monitor_loop(
     }
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
     use std::time::Duration;
 
     use super::*;
-
-    fn pid_alive(pid: u32) -> bool {
-        let out = std::process::Command::new("tasklist")
-            .args(["/FI", &format!("PID eq {pid}"), "/NH"])
-            .output()
-            .expect("run tasklist");
-        String::from_utf8_lossy(&out.stdout).contains(&pid.to_string())
-    }
+    use crate::runtime::test_process::{pid_alive, sleeper};
 
     fn long_running() -> SpawnSpec {
-        SpawnSpec::new("ping")
-            .arg("-n")
-            .arg("3600")
-            .arg("127.0.0.1")
+        let (program, args) = sleeper();
+        args.iter().fold(SpawnSpec::new(program), |s, a| s.arg(*a))
+    }
+
+    /// Exits at once => the monitor keeps respawning it.
+    fn failing() -> SpawnSpec {
+        if cfg!(windows) {
+            SpawnSpec::new("cmd").arg("/c").arg("exit").arg("1")
+        } else {
+            SpawnSpec::new("false")
+        }
     }
 
     #[tokio::test]
@@ -278,14 +279,17 @@ mod tests {
 
     #[tokio::test]
     async fn crashed_process_is_restarted_with_backoff() {
-        // `cmd /c exit 1` exits immediately => the monitor keeps respawning it.
-        let spec = SpawnSpec::new("cmd").arg("/c").arg("exit").arg("1");
-        let mut sup = RuntimeSupervisor::start("flaky", spec).unwrap();
+        let mut sup = RuntimeSupervisor::start("flaky", failing()).unwrap();
 
-        // base 200ms, then 400ms, 800ms ... so ~1.5s buys at least two restarts.
-        tokio::time::sleep(Duration::from_millis(1500)).await;
-        let seen = sup.restart_count();
-        assert!(seen >= 2, "expected >=2 restarts, saw {seen}");
+        // Normally there after ~1 s; a busy machine starts processes slowly.
+        let twice = async {
+            while sup.restart_count() < 2 {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(20), twice)
+            .await
+            .expect("a crashing process is restarted again and again");
         assert!(matches!(
             sup.state(),
             SupervisorState::Running | SupervisorState::Restarting

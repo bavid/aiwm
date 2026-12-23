@@ -3,6 +3,8 @@ import { HelpHint } from "../../components/HelpHint";
 import { createConcept, deleteConcept, type DatasetConcept } from "../../lib/ipc";
 import { CONCEPT_REMINDER, ConceptRow } from "./ConceptRow";
 import { tokenWarning } from "./tokens";
+import { humanize } from "../../lib/errors";
+import { useConfirm } from "../../lib/use-confirm";
 
 type Props = {
   datasetId: string;
@@ -14,6 +16,7 @@ type Props = {
 };
 
 export function ConceptsPanel({ datasetId, concepts, onChanged }: Props) {
+  const confirm = useConfirm();
   const [name, setName] = useState("");
   const [token, setToken] = useState("");
   const [description, setDescription] = useState("");
@@ -42,23 +45,21 @@ export function ConceptsPanel({ datasetId, concepts, onChanged }: Props) {
       setDescription("");
       onChanged();
     } catch (e) {
-      setError(String(e));
+      setError(humanize(e));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async (concept: DatasetConcept) => {
-    const ok = window.confirm(
-      `Delete the concept "${concept.name}" (${concept.token})? Its frames stay, they just lose the token.`,
-    );
-    if (!ok) return;
-    try {
-      await deleteConcept(concept.id);
-      onChanged();
-    } catch (e) {
-      setError(String(e));
-    }
+    const isDeleted = await confirm({
+      title: `Delete the concept “${concept.name}”?`,
+      body: `Its frames stay, they just lose the token ${concept.token}.`,
+      confirmLabel: "Delete concept",
+      tone: "danger",
+      action: () => deleteConcept(concept.id),
+    });
+    if (isDeleted) onChanged();
   };
 
   return (
@@ -78,7 +79,7 @@ export function ConceptsPanel({ datasetId, concepts, onChanged }: Props) {
       )}
 
       <div className="concepts__form">
-        <label className="datasetform__field" htmlFor={nameId}>
+        <label className="field" htmlFor={nameId}>
           <span>Name</span>
           <input
             id={nameId}
@@ -88,7 +89,7 @@ export function ConceptsPanel({ datasetId, concepts, onChanged }: Props) {
             placeholder="Kenji"
           />
         </label>
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={tokenId}>Token</label>
             <HelpHint area="dataset" setting="concept" describes={tokenId} />
@@ -103,7 +104,7 @@ export function ConceptsPanel({ datasetId, concepts, onChanged }: Props) {
           />
         </div>
         {draftWarning && <p className="concepts__warn">{draftWarning}</p>}
-        <div className="datasetform__field">
+        <div className="field">
           <span>
             <label htmlFor={descId}>Description (optional)</label>
             <HelpHint area="dataset" setting="concept-description" describes={descId} />
@@ -116,10 +117,10 @@ export function ConceptsPanel({ datasetId, concepts, onChanged }: Props) {
             placeholder="bare feet, visible"
           />
         </div>
-        <button type="button" className="datasetform__go" onClick={create} disabled={!canCreate}>
+        <button type="button" className="btn btn--primary" onClick={create} disabled={!canCreate}>
           {busy ? "Creating…" : "Create concept"}
         </button>
-        {error && <p className="dataset__err">{error}</p>}
+        {error && <p className="error-text">{error}</p>}
       </div>
 
       <p className="concepts__reminder">{CONCEPT_REMINDER}</p>

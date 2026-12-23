@@ -14,7 +14,7 @@ interface QueueListProps {
 /** Every non-terminal job of this tab's type (queued/running/blocked), across
  *  every session -- so a job started from a different session, or left
  *  waiting behind another tab's work, doesn't just disappear from view. Click
- *  a row to load it into the Result panel below. */
+ *  a row to load it into the page's result. */
 export function QueueList({
   jobType,
   jobs,
@@ -54,7 +54,7 @@ export function QueueList({
               </button>
               <button
                 type="button"
-                className="queue-list__cancel"
+                className="btn btn--sm btn--stop"
                 onClick={() => onCancel(j.id)}
                 aria-label={`Cancel ${promptOf(j) || "this job"}`}
               >

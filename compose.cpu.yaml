@@ -1,0 +1,5 @@
+# For a computer without an NVIDIA card:
+# docker compose -f compose.yaml -f compose.cpu.yaml up -d
+services:
+  aiwm:
+    deploy: !reset null

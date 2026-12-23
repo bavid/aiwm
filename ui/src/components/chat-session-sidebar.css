@@ -3,9 +3,16 @@
    only this layout is Chat's own, because the conversation column owns the
    full window height and puts its composer at the bottom. */
 
+/* Exactly the page area: the conversation scrolls inside, so the composer
+   stays in view however long it gets. */
+.main > div:not([hidden]) > .chat-page {
+  position: absolute;
+  inset: var(--space-6);
+  width: auto;
+}
+
 .chat-page {
   display: flex;
-  height: 100%;
   gap: var(--space-4);
 }
 

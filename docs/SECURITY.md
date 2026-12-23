@@ -6,7 +6,10 @@ Loopback-only.** Kein öffentlicher Dienst.
 ## Grundsätze
 
 1. **Loopback-only.** Core-API und alle Runtimes binden `127.0.0.1` (ADR-008).
-   Kein LAN-Listener, keine Auth im MVP (es gibt nichts Fernzugreifbares).
+   Zugriff von anderen Rechnern gibt es nur für `aiwm-cored` und nur mit
+   Passwort (ADR-027). Jede Anfrage mit fremdem `Host` oder `Origin` wird
+   abgelehnt, auch in der Desktop-App: sonst könnte jede im Browser offene
+   Webseite die API ansprechen.
 2. **Datenhoheit.** Fotos, Videos, Code, Repos, Prompts, Agent-Memory, Job-History
    bleiben lokal. Kein Cloud-Provider im Default-Pfad; Cloud nur pro Aktion mit
    Bestätigung (ADR-009).
@@ -18,7 +21,10 @@ Loopback-only.** Kein öffentlicher Dienst.
 ## Prozess-Isolation
 
 - Alle Kindprozesse (Runtimes, Sidecar) laufen in einem **Windows Job Object**
-  mit `KILL_ON_JOB_CLOSE` + `kill_on_drop` → keine verwaisten Prozesse.
+  mit `KILL_ON_JOB_CLOSE` + `kill_on_drop` → keine verwaisten Prozesse. Unter
+  Linux übernimmt das eine eigene Prozessgruppe je Runtime, die beim Beenden
+  geschlossen wird; stirbt der Core hart (`kill -9`), räumt sie niemand auf —
+  im Container endet dann ohnehin alles.
 - Race-Fenster `CreateProcess` → `AssignProcessToJobObject`: aktuell sofortige
   Zuweisung (für llama-server/ComfyUI vernachlässigbar), CREATE_SUSPENDED später
   ([TODO.md](TODO.md)).

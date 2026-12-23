@@ -148,8 +148,6 @@
   padding: 0 var(--space-2);
   color: var(--faint);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 .persona-menu__item {
@@ -279,25 +277,6 @@
   font: inherit;
 }
 
-.persona-manager__close,
-.persona-row__actions button,
-.persona-form__actions button:not(.persona-form__save) {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.persona-manager__close:hover,
-.persona-row__actions button:hover,
-.persona-form__actions button:not(.persona-form__save):hover {
-  color: var(--text);
-  border-color: var(--accent);
-}
-
 .persona-manager :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -362,13 +341,6 @@
   flex: 1 1 12rem;
   color: var(--load-crit);
   font-size: var(--text-xs);
-}
-
-/* One class more specific than the shared button rule above, so the
-   destructive hover wins without `!important`. */
-.persona-row__actions button.persona-row__danger:hover {
-  color: var(--load-crit);
-  border-color: color-mix(in oklab, var(--load-crit) 45%, var(--border));
 }
 
 /* --- the form ----------------------------------------------------------- */
@@ -500,12 +472,6 @@
   border-color: var(--load-crit);
 }
 
-.persona-form__err {
-  margin: 0;
-  color: var(--load-crit);
-  font-size: var(--text-sm);
-}
-
 /* Element + class outranks the shared `.muted`, whose `--text-sm` would otherwise win by source order. */
 p.persona-form__hint,
 .persona-form__hint {
@@ -519,22 +485,6 @@ p.persona-form__hint,
   justify-content: flex-end;
   gap: var(--space-2);
   margin-top: auto;
-}
-
-.persona-form__save {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.persona-form__save:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 /* --- the per-answer mark in the transcript ------------------------------ */

@@ -449,7 +449,7 @@ mod tests {
     #[tokio::test]
     async fn resolve_qwen_vl_dir_reports_a_clear_error_when_not_imported() {
         let db = empty_db().await;
-        let err = resolve_qwen_vl_dir(&db, Path::new("E:\\AI\\models"))
+        let err = resolve_qwen_vl_dir(&db, Path::new("E:/AI/models"))
             .await
             .unwrap_err();
         assert!(err.to_string().contains("Qwen2.5-VL"), "{err}");
@@ -459,7 +459,7 @@ mod tests {
         NewModel {
             name: name.into(),
             format: "safetensors".into(),
-            file_path: format!("E:\\AI\\models\\vision\\qwen2.5-vl-7b\\{name}"),
+            file_path: format!("E:/AI/models/vision/qwen2.5-vl-7b/{name}"),
             size_bytes: 1,
             source: "manual".into(),
             roles: vec![QWEN_VL_ROLE.into()],
@@ -495,7 +495,7 @@ mod tests {
             .unwrap();
         db.models().insert(qwen_row("config.json")).await.unwrap();
 
-        let err = resolve_qwen_vl_dir(&db, Path::new("E:\\AI\\models"))
+        let err = resolve_qwen_vl_dir(&db, Path::new("E:/AI/models"))
             .await
             .unwrap_err();
         assert!(err.to_string().contains("Qwen2.5-VL"), "{err}");
@@ -712,7 +712,7 @@ mod tests {
                 .insert(NewModel {
                     name: name.into(),
                     format: format.into(),
-                    file_path: format!("E:\\AI\\models\\vision\\wd-tagger\\{name}"),
+                    file_path: format!("E:/AI/models/vision/wd-tagger/{name}"),
                     size_bytes: 1,
                     source: "manual".into(),
                     roles: vec![crate::model::WD_TAGGER_ROLE.into()],
@@ -722,7 +722,7 @@ mod tests {
                 .unwrap();
         }
         let c = find_captioner(WD_TAGGER_ID).unwrap();
-        let dir = resolve_captioner_dir(&db, Path::new("E:\\AI\\models"), c)
+        let dir = resolve_captioner_dir(&db, Path::new("E:/AI/models"), c)
             .await
             .unwrap();
         assert!(dir
@@ -731,7 +731,7 @@ mod tests {
             .ends_with("vision/wd-tagger"));
 
         let florence = find_captioner(FLORENCE2_ID).unwrap();
-        let err = resolve_captioner_dir(&db, Path::new("E:\\AI\\models"), florence)
+        let err = resolve_captioner_dir(&db, Path::new("E:/AI/models"), florence)
             .await
             .unwrap_err();
         assert!(err.to_string().contains("Florence-2"), "{err}");
@@ -745,7 +745,7 @@ mod tests {
             .insert(NewModel {
                 name: "selected_tags.csv".into(),
                 format: "csv".into(),
-                file_path: "E:\\AI\\models\\vision\\wd-tagger\\selected_tags.csv".into(),
+                file_path: "E:/AI/models/vision/wd-tagger/selected_tags.csv".into(),
                 size_bytes: 1,
                 source: "manual".into(),
                 roles: vec![crate::model::WD_TAGGER_ROLE.into()],
@@ -754,7 +754,7 @@ mod tests {
             .await
             .unwrap();
         let c = find_captioner(WD_TAGGER_ID).unwrap();
-        let err = resolve_captioner_dir(&db, Path::new("E:\\AI\\models"), c)
+        let err = resolve_captioner_dir(&db, Path::new("E:/AI/models"), c)
             .await
             .unwrap_err();
         assert!(err.to_string().contains("WD EVA02 Tagger v3"), "{err}");

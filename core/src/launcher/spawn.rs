@@ -5,9 +5,12 @@
 //! Deliberate deviation from `runtime::JobObject`: every other spawned
 //! process in this app is assigned to a Job Object so it dies with AIWM (see
 //! `super` for why a launched terminal is the opposite on purpose).
-//! Windows-only — the whole project targets Windows 11.
 //!
-//! The visible-terminal child is `cmd.exe /K "title <title> && "<program>"
+//! On Linux the visible terminal is the first installed terminal emulator
+//! ([`linux`]), and the quiet launch gives the child its own process group so
+//! that `training::process` can end it with everything it started.
+//!
+//! On Windows the visible-terminal child is `cmd.exe /K "title <title> && "<program>"
 //! <args...>"`, spawned directly with the `CREATE_NEW_CONSOLE` flag rather
 //! than through `start` — an earlier version shelled out to `cmd /C start
 //! ...` and it reliably hung waiting for that shim to exit (a real,
@@ -20,8 +23,8 @@
 //! flashes and vanishes.
 //!
 //! We never `.wait()` either kind of spawned `Child` — dropping it does
-//! **not** kill the process (Rust's own documented behaviour), and Windows
-//! has no POSIX-style zombie-process concept requiring a parent `wait()`,
+//! **not** kill the process (Rust's own documented behaviour), Windows has no
+//! zombie processes, and on Unix tokio collects dropped children by itself,
 //! so simply letting the handle go out of scope is the correct "fire and
 //! forget".
 
@@ -77,6 +80,10 @@ pub struct SpawnSpec {
     pub env: Vec<(String, String)>,
 }
 
+#[cfg(unix)]
+#[path = "linux.rs"]
+mod linux;
+
 /// One `cmd /K` command string: `title <title> && "<program>" <arg> ...`.
 /// `title` is cmd's own builtin (sets the console window's title); `&&`
 /// chains it with the real command. `program`/`args` are individually
@@ -106,6 +113,7 @@ fn quote(s: &str) -> String {
 /// tracked child handle. Only the initial `CreateProcess` call can fail
 /// (e.g. `cmd.exe` itself missing, which never happens on a real Windows
 /// install) — once spawned, the window is already fully independent.
+#[cfg(windows)]
 pub async fn launch_detached(spec: &SpawnSpec) -> Result<()> {
     let mut cmd = Command::new("cmd");
     cmd.arg("/K").arg(terminal_command_line(spec));
@@ -113,7 +121,6 @@ pub async fn launch_detached(spec: &SpawnSpec) -> Result<()> {
     for (k, v) in &spec.env {
         cmd.env(k, v);
     }
-    #[cfg(windows)]
     cmd.creation_flags(CREATE_NEW_CONSOLE);
 
     let child = cmd
@@ -121,6 +128,23 @@ pub async fn launch_detached(spec: &SpawnSpec) -> Result<()> {
         .map_err(|e| spawn_err(format!("failed to open a terminal: {e}")))?;
     // Deliberately not awaited/killed -- see module docs. Drop the handle
     // now so nothing on our side references the process any further.
+    drop(child);
+    Ok(())
+}
+
+/// Open `spec` in the first terminal emulator this desktop has.
+#[cfg(unix)]
+pub async fn launch_detached(spec: &SpawnSpec) -> Result<()> {
+    let mut cmd = linux::terminal_command(spec)?;
+    cmd.current_dir(&spec.cwd)
+        .envs(spec.env.iter().map(|(k, v)| (k, v)))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0);
+    let child = cmd
+        .spawn()
+        .map_err(|e| spawn_err(format!("failed to open a terminal: {e}")))?;
     drop(child);
     Ok(())
 }
@@ -153,7 +177,6 @@ pub async fn launch_detached(spec: &SpawnSpec) -> Result<()> {
 /// `Command::kill_on_drop` already defaults to `false`, matching that; it is
 /// set explicitly below so the intent doesn't depend on an undocumented
 /// default surviving a future tokio upgrade.
-#[cfg(windows)]
 pub async fn launch_detached_quiet(spec: &SpawnSpec, log_path: &std::path::Path) -> Result<u32> {
     let stdout_file = std::fs::OpenOptions::new()
         .create(true)
@@ -179,7 +202,10 @@ pub async fn launch_detached_quiet(spec: &SpawnSpec, log_path: &std::path::Path)
     cmd.stdout(Stdio::from(stdout_file));
     cmd.stderr(Stdio::from(stderr_file));
     cmd.kill_on_drop(false);
+    #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+    #[cfg(unix)]
+    cmd.process_group(0);
 
     let child = cmd
         .spawn()
@@ -190,17 +216,6 @@ pub async fn launch_detached_quiet(spec: &SpawnSpec, log_path: &std::path::Path)
     // Deliberately not awaited -- see this fn's docs above.
     drop(child);
     Ok(pid)
-}
-
-/// This project targets Windows 11 only (see module docs); a quiet detached
-/// launch relies on Windows-specific creation flags with no safe
-/// equivalent worth maintaining untested, so this is a hard error rather
-/// than a silently-different dev-only fallback.
-#[cfg(not(windows))]
-pub async fn launch_detached_quiet(_spec: &SpawnSpec, _log_path: &std::path::Path) -> Result<u32> {
-    Err(spawn_err(
-        "quiet detached launch is Windows-only in this build",
-    ))
 }
 
 #[cfg(test)]

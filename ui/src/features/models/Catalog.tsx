@@ -15,6 +15,7 @@ import { FileList } from "./FileList";
 import { FitBadge } from "./FitBadge";
 import { weightFiles } from "./registry-files";
 import { TrainingTools } from "./TrainingTools";
+import { humanize } from "../../lib/errors";
 
 /** Readable names for the kinds whose raw id says little on its own; every
  *  other kind reads fine with its underscores turned into spaces. */
@@ -251,10 +252,10 @@ function KnownRow({ model, compact }: { model: KnownModel; compact?: boolean }) 
         </span>
       </div>
       <div className="known__actions">
-        <button type="button" onClick={download} disabled={dl === "queued"}>
+        <button type="button" className="btn btn--sm" onClick={download} disabled={dl === "queued"}>
           {dl === "queued" ? "Queued ✓" : dl === "error" ? "Failed — retry" : "Download & import"}
         </button>
-        <button type="button" onClick={copyLink}>
+        <button type="button" className="btn btn--sm" onClick={copyLink}>
           {copied ? "Copied ✓" : "Copy link"}
         </button>
       </div>
@@ -323,6 +324,7 @@ function StackCard({ stack }: { stack: ModelStack }) {
         <button
           id={downloadAllId}
           type="button"
+          className="btn btn--sm"
           onClick={downloadAll}
           disabled={busy || status === "queued"}
         >
@@ -362,7 +364,7 @@ function FeaturedRow({ model }: { model: FeaturedModel }) {
       try {
         setDetails(await registryModel(model.repo));
       } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
+        setErr(humanize(e));
       } finally {
         setLoading(false);
       }
@@ -406,7 +408,7 @@ function FeaturedRow({ model }: { model: FeaturedModel }) {
         {open && (
           <div className="discover__files">
             {loading && <p className="muted">Looking up the real file list…</p>}
-            {err && <p className="import__err">{err}</p>}
+            {err && <p className="error-text">{err}</p>}
             {details && (
               <FileList
                 files={weightFiles(details)}
@@ -424,10 +426,10 @@ function FeaturedRow({ model }: { model: FeaturedModel }) {
         )}
       </div>
       <div className="known__actions">
-        <button type="button" onClick={toggle}>
+        <button type="button" className="btn btn--sm" onClick={toggle}>
           {open ? "Hide" : "Show download options"}
         </button>
-        <button type="button" onClick={copyRepoLink}>
+        <button type="button" className="btn btn--sm" onClick={copyRepoLink}>
           {copied ? "Copied ✓" : "Copy repo link"}
         </button>
       </div>
